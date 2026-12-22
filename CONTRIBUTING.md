@@ -23,6 +23,8 @@ node tests/guide.cjs
 
 A new deck must show N−1 rotating handoffs. Treat any missing one as a release blocker. Run `python skills/spinshift/scripts/turntable.py deliver reviewed.pptx sequence.json --slides 10 --out final.pptx` with the actual requested count. Review every pair in Slide Show view. The command checks structure and cannot judge visual clarity.
 
+For full decks, `turntable.py deliver` now expects one distinct `purposes` entry per handoff, in order. When reusing an earlier sequence file, add the audience insight for each change. The authoring agent handles this step. Check that each claim is supported on screen. The validator only checks completeness and duplicates. See [the sequence example](skills/spinshift/references/rotation.md) for aspect ratios and safe margins.
+
 The Python tests create temporary OOXML packages and exercise the command-line tools. The Node tests run the guide logic with simulated browser controls. Neither test suite renders a PowerPoint slide show.
 
 ## Review a change

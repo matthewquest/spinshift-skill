@@ -23,7 +23,10 @@ def travel(a, b):
 
 
 def check(z, cfg, *, adaptive=False):
-    keys(cfg, "start subjects captions stationary entry_axis caption_anchor px degrees ratio")
+    keys(
+        cfg,
+        "start subjects captions stationary entry_axis caption_anchor px degrees ratio sizes purposes",
+    )
     start, cast = cfg.get("start", 1), cfg["subjects"]
     groups, fixed = cfg.get("captions"), cfg.get("stationary", [])
     axis = cfg.get("entry_axis")

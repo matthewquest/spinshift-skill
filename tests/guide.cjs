@@ -128,7 +128,24 @@ function ok(n, value) {
   await click("ex0");
   await click("restore");
   ok("Restore original material", topic.value === draft);
+  await click("ex3");
+  ok("Non-round example", topic.value.includes("portrait concert posters"));
+  await click("restore");
   const before = out.value;
+  await click("poster");
+  await click("where");
+  ok(
+    "Swap posters without touching the draft",
+    E.stage.classList.venue &&
+      !E.posterDemo.hidden &&
+      E.timeCopy.hidden &&
+      out.value === before,
+  );
+  await click("when");
+  ok(
+    "Go back to the first question",
+    E.venueCopy.hidden && !E.stage.classList.venue && !E.timeCopy.hidden,
+  );
   await click("manager");
   await click("speed");
   ok(
@@ -148,6 +165,7 @@ function ok(n, value) {
   count.value = "6";
   language.value = "zh";
   style.value = "Students";
+  E.goal.value = "Locals learning to read maps";
   motion.value = "spin";
   plan.checked = true;
   await submit();
@@ -158,7 +176,12 @@ function ok(n, value) {
       clipboard.includes("carousel") &&
       clipboard.includes("wait for approval"),
   );
+  ok(
+    "Audience goal in the prompt",
+    clipboard.includes("Locals learning to read maps"),
+  );
   await click("editDeck");
+  ok("Separate editing goal", !E.goal.value);
   await click("ex0");
   await submit();
   ok(
@@ -181,6 +204,7 @@ function ok(n, value) {
   ok(
     "New deck state restored",
     topic.value === draft &&
+      E.goal.value === "Locals learning to read maps" &&
       count.value === "6" &&
       language.value === "zh" &&
       plan.checked &&

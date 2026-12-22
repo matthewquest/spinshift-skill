@@ -22,6 +22,7 @@ def probe():
         "scripts/motion.py",
         "scripts/carousel.py",
         "scripts/turntable.py",
+        "scripts/placement.py",
         "references/handoff.json",
         "scripts/sweep.py",
         *(

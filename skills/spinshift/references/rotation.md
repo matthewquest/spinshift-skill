@@ -31,7 +31,14 @@
 在工作目录准备 sequence.json。subjects 按放映顺序列出每一页的主角，含封面、章题与结尾。每页还须有相邻页主角的同名副本。只把确应保持静止、全段都有的参照列入 stationary。若提交 captions，每组也需在相邻两页都有副本。
 
 ```json
-{"subjects":["!!opening","!!detail","!!result"],"stationary":["!!table"]}
+{
+  "subjects": ["!!opening", "!!detail", "!!result"],
+  "purposes": [
+    "Move from the assembled lens to the aperture so the audience can identify the blades.",
+    "Compare the smaller opening with the first one to explain which area admits light."
+  ],
+  "stationary": ["!!table"]
+}
 ```
 
 ```sh
@@ -40,9 +47,23 @@ python3 scripts/motion.py apply base.pptx --plan cues.json --out reviewed.pptx
 python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides 3 --out final.pptx
 ```
 
-参数依次为主位中心 x、y、外接正方形边长（96 dpi 像素）。脚本读取[原作实测](source.md)推算候场和退场。右侧构图可用 `--mirror`，时间用 `--ms` 改。初稿适用于同尺度方形透明画布或方形组。不同长宽比的物件请在载体内等比适配，或按原始比例自行写入 poses。把文字、其他对象及播放设置并入设计，勿覆盖现有时间树。候场裁切由实际画面校准。示例数字不限制页数、构图或画风。
+参数依次为主位中心 x、y、外接正方形边长（96 dpi 像素）。脚本读取[原作实测](source.md)推算候场和退场。右侧构图可用 `--mirror`，时间用 `--ms` 改。初稿适用于同尺度方形透明画布或方形组。不同长宽比请优先使用下方的非圆形适配。把文字、其他对象及播放设置并入设计，勿覆盖现有时间树。候场裁切由实际画面校准。示例数字不限制页数、构图或画风。
 
 成稿检查逐对验证主体确实换位、主位稳定且覆盖全稿。允许按内容调整节奏、缩放和角度。它只能检查结构，透明区域、实际像素、题意和途中的遮挡必须看放映。切勿靠同名空框、极小标记或隐藏层代替主角。
+
+## 非圆形适配
+
+`--deck` 从底稿中每页指定主角的顶层对象读取宽、高和页面尺寸。先把图像按真实比例放好，不能从已经拉伸的方形占位推断原图。下例把正文留在右侧，演示中的尺寸和位置按实际页面设计。规划器读取底稿，不创建素材和对象。
+
+```sh
+python3 scripts/turntable.py plan sequence.json --deck base.pptx --focus 335 360 578 --lane 0 628 > cues.json
+```
+
+- `--focus X Y SIZE` 的 SIZE 是主位长边的上限，`--lane LEFT RIGHT` 指定横向允许范围，单位同为 96 dpi 像素。主位在右边时按需使用 `--mirror`。无底稿时，可给上例的 sequence.json 增加 `"sizes": [[700,1000],[820,1000],[1200,800]]`，顺序与 subjects 一致，配合 `--canvas WIDTH HEIGHT` 指定页面大小，缺省为 1280 × 720。提供尺寸时优先用它们，交付时也检查实际比例。圆盘和同尺度方形素材仍可使用原来的等比实测路径。
+- 在主位、候场和退场都保留长宽比。脚本按最大外接轮廓采样交接过程，在同一段优先共用一套路线。自动调节等待位置、进出间距、尺寸和转角。`--gap` 可指定主体间预留的像素。输出仅是初稿，检查预告露出、长边转过正文、边角冲突和最终可读性。调完位置后重新看原生放映。
+- 宽窄差异大时先保证主体能读懂，必要时调整焦点位置及构图。书脊、细长工具或透明素材可用有偏心特征的局部或具有真实意义的组合。形状复杂时用 `sweep.py` 辅助且以实际可见边缘为准。矩形包围盒会高估透明留白，采样也无法保证帧间完全无碰撞。不要用空框通过检查。
+- 画面超出预留区时应先重新安排舞台和阅读区。用已有组、品牌页或定制分层时，保留实际对象和已有时间树，合并新姿态后检查前后页。主角本身的转动和换位仍是 P0。
+- `deliver` 需要 N−1 条非空且有区别的 purposes。只检查缺失和重复。交付者仍须核实每次交接的实际内容和证据。旧序列补充目的后即可重新验收，勿用页号或套话补齐。
 
 ## 指定范围核对
 

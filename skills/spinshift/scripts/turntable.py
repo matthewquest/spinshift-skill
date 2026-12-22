@@ -11,6 +11,7 @@ from pathlib import Path
 
 import carousel
 import motion as m
+import placement
 
 PROFILE = Path(__file__).resolve().parents[1] / "references" / "handoff.json"
 
@@ -31,7 +32,25 @@ def subjects(cfg):
     return cast
 
 
-def plan(cfg, focus, mirror=False, ms=None):
+def purposes(cfg, count):
+    notes = cfg.get("purposes")
+    m.require(
+        isinstance(notes, list) and len(notes) == count - 1,
+        "add one purpose per handoff in sequence.json (purposes). What should the viewer learn as each subject arrives?",
+    )
+    used = set()
+    for i, note in enumerate(notes, 1):
+        m.require(isinstance(note, str) and note.strip(), f"missing purpose for {i} -> {i + 1}")
+        key = " ".join(note.casefold().split())
+        m.require(
+            key not in used,
+            f"handoff {i} -> {i + 1} repeats an earlier purpose. Explain what changes for the audience.",
+        )
+        used.add(key)
+    return len(notes)
+
+
+def plan(cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None, gap=None):
     cast = subjects(cfg)
     sample = json.loads(PROFILE.read_text(encoding="utf-8"))
     x, y, side = map(m.scalar, focus)
@@ -42,7 +61,26 @@ def plan(cfg, focus, mirror=False, ms=None):
     k = side / base
     sign = -1 if mirror else 1
 
-    def place(slot):
+    sizes = cfg.get("sizes")
+    if deck:
+        measured, actual = placement.from_deck(deck, cast)
+        m.require(canvas is None or tuple(canvas) == actual, "--canvas and the base deck disagree")
+        canvas = actual
+        if sizes is None:
+            sizes = measured
+    if sizes is None and any(v is not None for v in (canvas, lane, gap)):
+        raise ValueError("Use --deck or provide sizes before fitting a layout")
+    if sizes is not None:
+        m.require(
+            isinstance(sizes, list) and len(sizes) == len(cast),
+            "supply one [width, height] per subject",
+        )
+        sizes = [placement.dimensions(q) for q in sizes]
+        stations = placement.arrange(sizes, canvas or [1280, 720], focus, sample, mirror, lane, gap)
+
+    def place(slot, index):
+        if sizes is not None:
+            return placement.frame(*stations[slot], sizes[index])
         u, v, size, angle = sample[slot]
         width = size * k
         return {
@@ -57,17 +95,17 @@ def plan(cfg, focus, mirror=False, ms=None):
 
     result = {}
     for i, name in enumerate(cast):
-        poses = {name: place("focus")}
+        poses = {name: place("focus", i)}
         row = {"poses": poses}
         if i:
-            poses[cast[i - 1]] = place("exit")
+            poses[cast[i - 1]] = place("exit", i - 1)
             row.update(
                 transition={"type": "morph", "ms": duration},
                 expect=[cast[i - 1], name],
                 stationary=cfg.get("stationary", []),
             )
         if i + 1 < len(cast):
-            poses[cast[i + 1]] = place("entry")
+            poses[cast[i + 1]] = place("entry", i + 1)
         result[str(i + 1)] = row
     return result
 
@@ -79,6 +117,13 @@ def verify(z, cfg, slides):
         len(files) == len(cast) == slides,
         "cover every slide, including chapter openers and closing",
     )
+    sizes = cfg.get("sizes")
+    if sizes is not None:
+        m.require(
+            isinstance(sizes, list) and len(sizes) == slides,
+            "supply one [width, height] per subject",
+        )
+        sizes = [placement.dimensions(q) for q in sizes]
     m.require(z.testzip() is None, "damaged archive")
     m.require(len(z.namelist()) == len(set(z.namelist())), "duplicate package entries")
     m.require(not any(n.lower().endswith("vbaproject.bin") for n in z.namelist()), "VBA present")
@@ -94,14 +139,27 @@ def verify(z, cfg, slides):
     directions = {}
     for i, name in enumerate(cast):
         page = m.read(z, files[i])
-        for n in cast[max(0, i - 1) : i + 2]:
+        for index in range(max(0, i - 1), min(slides, i + 2)):
+            n = cast[index]
             ref = m.resolve(page, n)
             m.require(
                 ref.get("hidden", "0").lower() not in ("1", "true", "on"), f"hidden subject {n}"
             )
-            x, y, bw, bh, _ = carousel.pose(page, n)
+            x, y, bw, bh, angle = carousel.pose(page, n)
+            if sizes is not None:
+                ow, oh = sizes[index]
+                m.require(
+                    math.isclose(bw / bh, ow / oh, rel_tol=0.003),
+                    f"slide {i + 1}: distorted proportions for {n}",
+                )
+            if n != name:
+                _, _, aw, ah, _ = carousel.pose(m.read(z, files[index]), n)
+                m.require(
+                    math.isclose(bw / bh, aw / ah, rel_tol=0.003),
+                    f"slide {i + 1}: inconsistent aspect ratio for {n}",
+                )
             m.require(
-                min(x + bw / 2, w - x + bw / 2, y + bh / 2, h - y + bh / 2) > 0,
+                placement.gap((x, y, bw, bh, math.radians(angle)), (w / 2, h / 2, w, h, 0)) < 0,
                 f"off-stage subject {n}",
             )
             if n == name:
@@ -131,7 +189,8 @@ def verify(z, cfg, slides):
     return {
         "slides": slides,
         "handoffs": len(audit["pairs"]),
-        "scope": "Structural checks only. Review actual playback.",
+        "purposes_recorded": purposes(cfg, slides),
+        "scope": "Review meaning, visual quality and playback separately.",
     }
 
 
@@ -159,6 +218,18 @@ if __name__ == "__main__":
     layout.add_argument("--focus", type=float, nargs=3, required=True, metavar=("X", "Y", "SIZE"))
     layout.add_argument("--ms", type=int)
     layout.add_argument("--mirror", action="store_true")
+    layout.add_argument(
+        "--deck", type=Path, help="read focal subjects and slide size from the base PPTX"
+    )
+    layout.add_argument("--canvas", type=float, nargs=2, metavar=("WIDTH", "HEIGHT"))
+    layout.add_argument(
+        "--lane",
+        type=float,
+        nargs=2,
+        metavar=("LEFT", "RIGHT"),
+        help="horizontal limits of the subject area in pixels",
+    )
+    layout.add_argument("--gap", type=float, help="minimum sampled gap in pixels")
     release = sub.add_parser("deliver")
     release.add_argument("deck", type=Path)
     release.add_argument("sequence", type=Path)
@@ -168,7 +239,16 @@ if __name__ == "__main__":
     try:
         cfg = json.loads(args.sequence.read_text(encoding="utf-8-sig"), object_pairs_hook=m.unique)
         result = (
-            plan(cfg, args.focus, args.mirror, args.ms)
+            plan(
+                cfg,
+                args.focus,
+                args.mirror,
+                args.ms,
+                deck=args.deck,
+                canvas=args.canvas,
+                lane=args.lane,
+                gap=args.gap,
+            )
             if args.action == "plan"
             else deliver(args.deck, cfg, args.slides, args.out)
         )

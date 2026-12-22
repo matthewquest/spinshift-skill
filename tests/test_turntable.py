@@ -22,7 +22,24 @@ class TestTurntable(unittest.TestCase):
         self.final = self.root / "delivery.pptx"
         self.cues = self.root / "cues.json"
         self.names = [f"!!subject{i}" for i in range(10)]
-        self.sequence.write_text(json.dumps({"subjects": self.names}))
+        self.sequence.write_text(
+            json.dumps(
+                {
+                    "subjects": self.names,
+                    "purposes": [
+                        "Use a street poster to show how passersby find the date.",
+                        "Enlarge the start time so the audience can judge if they can attend.",
+                        "Compare two type weights to locate the strongest contrast.",
+                        "Hold the type steady and show how crowding hides the time.",
+                        "Move into the lobby and ask what guests now need to find.",
+                        "Replace the time with the hall name as the visual priority.",
+                        "See how an arrow connects the hall name with an entrance.",
+                        "Test the same directions in a narrow sign format.",
+                        "Choose a layout by matching the first visible fact to the setting.",
+                    ],
+                }
+            )
+        )
         with ZipFile(self.source, "w") as z:
             ids = "".join(f'<p:sldId id="{256 + i}" r:id="s{i}"/>' for i in range(10))
             rels = "".join(
@@ -137,3 +154,129 @@ class TestTurntable(unittest.TestCase):
         self.plan["6"]["poses"][self.names[6]]["angle"] = 61
         self.build()
         self.deliver(error="reversed turn")
+
+    def configure(self, **values):
+        cfg = json.loads(self.sequence.read_text())
+        cfg.update(values)
+        self.sequence.write_text(json.dumps(cfg))
+
+    def test_purpose_coverage(self):
+        self.build()
+        notes = json.loads(self.sequence.read_text())["purposes"]
+        for values, error in [
+            (None, "one purpose"),
+            (notes[:-1], "one purpose"),
+            (notes[:-1] + ["  "], "missing purpose"),
+            (notes[:-1] + [" " + notes[0].upper()], "repeats"),
+        ]:
+            with self.subTest(error=error):
+                self.configure(purposes=values)
+                self.deliver(error=error)
+        self.configure(purposes=notes)
+        self.assertEqual(self.deliver()["purposes_recorded"], 9)
+
+    def test_mixed_formats_preserve_all_three_poses(self):
+        sizes = [[7, 10], [16, 9], [1, 1], [10, 3], [1, 6]] * 2
+        self.configure(sizes=sizes)
+        self.plan = self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "945",
+            "360",
+            "580",
+            "--lane",
+            "660",
+            "1280",
+            "--mirror",
+            "--gap",
+            "12",
+        )
+        for row in self.plan.values():
+            for name, p in row["poses"].items():
+                w, h = sizes[self.names.index(name)]
+                self.assertAlmostEqual(p["box"][2] / p["box"][3], w / h)
+                self.assertGreaterEqual(p["angle"], 0)
+        self.build()
+        self.assertEqual(self.deliver()["handoffs"], 9)
+
+    def test_read_proportions_from_deck(self):
+        # A portrait base with no sizes in the sequence.
+        path = self.root / "portrait.pptx"
+        with ZipFile(self.source) as source, ZipFile(path, "w") as output:
+            for name in source.namelist():
+                output.writestr(
+                    name,
+                    source.read(name).replace(b'cx="9525" cy="9525"', b'cx="66675" cy="95250"'),
+                )
+        self.plan = self.command(
+            "plan",
+            self.sequence,
+            "--deck",
+            path,
+            "--focus",
+            "335",
+            "360",
+            "578",
+            "--lane",
+            "0",
+            "628",
+        )
+        self.source = path
+        self.assertAlmostEqual(self.plan["1"]["poses"][self.names[0]]["box"][2], 578 * 0.7)
+        self.build()
+        self.assertEqual(self.deliver()["handoffs"], 9)
+
+    def test_reserve_reading_area_during_turn(self):
+        import math
+
+        self.configure(sizes=[[4, 5]] * 10)
+        plan = self.command(
+            "plan", self.sequence, "--focus", "290", "360", "530", "--lane", "0", "560"
+        )
+        for name in self.names[:2]:
+            first, second = [plan[k]["poses"][name] for k in ("1", "2")]
+            for step in range(121):
+                t = step / 120
+                x, _, w, h = [a + t * (b - a) for a, b in zip(first["box"], second["box"])]
+                angle = math.radians((1 - t) * first["angle"] + t * second["angle"])
+                radius = (w * abs(math.cos(angle)) + h * abs(math.sin(angle))) / 2
+                self.assertGreaterEqual(x + w / 2 - radius, -1e-6)
+                self.assertLessEqual(x + w / 2 + radius, 560 + 1e-6)
+
+    def test_reject_infeasible_or_malformed_layout(self):
+        for sizes, options, error in [
+            ([[1, 0]] * 10, [], "must be positive"),
+            ([[3, 4]], [], "per subject"),
+            ([[2, 3]] * 10, ["--lane", "301", "400"], "must contain"),
+            ([[1, 1]] * 10, ["--lane", "298", "302"], "No clear carousel"),
+        ]:
+            self.configure(sizes=sizes)
+            self.command(
+                "plan", self.sequence, "--focus", "300", "360", "540", *options, error=error
+            )
+
+    def test_reject_distorted_copy(self):
+        self.plan["1"]["poses"][self.names[1]]["box"][2] *= 0.8
+        self.build()
+        self.deliver(error="inconsistent aspect ratio")
+
+    def test_portrait_canvas_and_slender_artwork(self):
+        self.configure(sizes=[[1, 12], [3, 2]] * 5)
+        plan = self.command(
+            "plan", self.sequence, "--focus", "360", "590", "620", "--canvas", "720", "1280"
+        )
+        self.assertGreater(plan["1"]["poses"][self.names[1]]["box"][1], 1000)
+        # Check the projected top and bottom edges of each preview.
+        import math
+
+        for i, row in enumerate(plan.values()):
+            for name, pose in row["poses"].items():
+                if name == self.names[i]:
+                    continue
+                _, y, w, h = pose["box"]
+                r = math.radians(pose["angle"])
+                radius = (w * abs(math.sin(r)) + h * abs(math.cos(r))) / 2
+                self.assertLessEqual(
+                    abs(y + h / 2 - (0 if self.names.index(name) < i else 1280)), 0.701 * radius
+                )

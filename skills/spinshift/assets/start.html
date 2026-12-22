@@ -769,6 +769,91 @@ video:focus-visible {
     gap: 20px;
   }
 }
+
+#stage {
+  position: relative;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 6px;
+  color: #fff5da;
+  background: radial-gradient(ellipse at 25% 48%, #2b564b, #102c2a 76%);
+}
+.bill {
+  position: absolute;
+  width: 29%;
+  height: 76%;
+  left: 12%;
+  top: 12%;
+  color: #222e30;
+  background: #f9dd92;
+  box-shadow:
+    0.3cqw 0.4cqw 0 #c4a567,
+    1.2cqw 1.6cqw 2.5cqw #091d1b91;
+  padding: 2.2cqw;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font:
+    bold 2.3cqw/1 Arial,
+    sans-serif;
+  transition: transform 900ms cubic-bezier(0.45, 0.04, 0.28, 1);
+}
+.bill .print {
+  font:
+    italic bold 6.1cqw/0.91 Georgia,
+    serif;
+  letter-spacing: -0.35cqw;
+}
+.bill .stripe {
+  height: 29%;
+  background: repeating-linear-gradient(125deg, currentColor 0 1.1cqw, transparent 1.12cqw 1.76cqw);
+  border-radius: 100% 0 100% 0;
+}
+.bill .big {
+  font:
+    bold 7.7cqw/1 Arial,
+    sans-serif;
+  letter-spacing: -0.54cqw;
+}
+.bill.alternate .big {
+  font-size: 6.3cqw;
+  letter-spacing: -0.36cqw;
+  white-space: nowrap;
+}
+.bill.alternate {
+  background: #f09a74;
+  transform: translate(38%, 80%) scale(0.46) rotate(-61deg);
+}
+.venue .bill:first-child {
+  transform: translate(-38%, -80%) scale(0.46) rotate(-65deg);
+}
+.venue .bill.alternate {
+  transform: none;
+}
+#stage .lesson {
+  position: absolute;
+  top: 50%;
+  left: 51%;
+  width: 43%;
+  transform: translateY(-50%);
+  font: normal 3cqw/1.32 var(--serif);
+}
+#stage .lesson b {
+  display: block;
+  font:
+    italic 6cqw/1 Georgia,
+    serif;
+  color: #f9dd92;
+  margin: 0 0 2.5cqw;
+}
+#posterDemo .showcase {
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bill {
+    transition: none;
+  }
+}
 </style>
 </head>
 <body>
@@ -791,10 +876,11 @@ video:focus-visible {
 <a href="https://learn.chatgpt.com/docs/build-skills" target="_blank" rel="noopener noreferrer"><span data-zh="查看官方技能文档" data-en="Skill documentation">Skill documentation</span></a></details>
 </section>
 <main>
-<section aria-label="两种示例" data-aria-en="Two demos">
+<section aria-label="三种示例" data-aria-en="Three demos">
 <div class="showcase" role="group" aria-label="切换示例，仅供预览" data-aria-en="Switch demos without changing your request">
-<button type="button" id="guest" aria-pressed="true" aria-controls="guestDemo"><span data-zh="给顾客认寿司" data-en="Identify sushi">Identify sushi</span></button>
-<button type="button" id="manager" aria-pressed="false" aria-controls="managerDemo"><span data-zh="对照区示例" data-en="Stable comparison area">Stable comparison area</span></button>
+<button type="button" id="guest" aria-pressed="true" aria-controls="guestDemo"><span data-zh="寿司" data-en="Sushi">Sushi</span></button>
+<button type="button" id="poster" aria-pressed="false" aria-controls="posterDemo"><span data-zh="竖版海报" data-en="Posters">Posters</span></button>
+<button type="button" id="manager" aria-pressed="false" aria-controls="managerDemo"><span data-zh="数据对照" data-en="Data">Data</span></button>
 </div>
 <figure id="guestDemo">
 <video id="movie" muted playsinline controls preload="metadata" aria-label="寿司转盘演示。满盘寿司依次旋转换位，最后留下空盘。可通过下方按钮跳转。" data-aria-en="A platter of sushi rotates through individual servings and ends with an empty plate." poster="sushi.jpg" src="sushi.mp4"></video>
@@ -806,6 +892,20 @@ video:focus-visible {
 <button type="button" data-at="25.55"><span>10</span><span data-zh="结尾" data-en="Closing">Closing</span></button>
 </div>
 <p class="help"><span data-zh="把不同的寿司依次转到同一个位置，方便看清形状和馅料。" data-en="Each plate turns into the same spot so diners can see the shape and filling.">Each plate turns into the same spot so diners can see the shape and filling.</span></p>
+</figure>
+<figure id="posterDemo" class="demo" hidden>
+<div id="stage">
+<div class="bill" aria-hidden="true"><span class="print">Night<br>Music</span><span class="stripe"></span><span class="big">19:30</span><span>HALL B</span></div>
+<div class="bill alternate" aria-hidden="true"><span class="print">Night<br>Music</span><span class="stripe"></span><span class="big">HALL B</span><span>19:30</span></div>
+<div class="lesson" aria-live="polite">
+<div id="timeCopy"><b>19:30</b><span data-zh="时间最大，路过的人一眼就能看出几点开演。" data-en="The large start time helps passersby decide if they can make the show.">The large start time helps passersby decide if they can make the show.</span></div>
+<div id="venueCopy" hidden><b>Hall B</b><span data-zh="走进大厅，观众需要找路。放大的厅号成了第一眼看到的信息。" data-en="In the lobby, guests need directions. The hall name now stands out.">In the lobby, guests need directions. The hall name now stands out.</span></div>
+</div></div>
+<figcaption class="line"><strong data-zh="同一场演出，两种读法" data-en="One concert, two questions">One concert, two questions</strong><span data-zh="网页示意 · 虚构演出" data-en="Web demo · Fictional event">Web demo · Fictional event</span></figcaption>
+<div class="showcase" role="group" aria-label="切换海报重点" data-aria-en="Change the poster emphasis">
+<button type="button" id="when" aria-pressed="true" aria-controls="stage"><span data-zh="几点开演？" data-en="When does it start?">When does it start?</span></button>
+<button type="button" id="where" aria-pressed="false" aria-controls="stage"><span data-zh="在哪个厅？" data-en="Which hall?">Which hall?</span></button>
+</div>
 </figure>
 <figure id="managerDemo" class="demo" hidden>
 <div class="scene" lang="en">
@@ -838,13 +938,14 @@ video:focus-visible {
 <h1><label for="topic" id="ask"></label></h1>
 <p class="hint" id="hint"></p>
 <textarea id="topic" rows="2" required spellcheck="false" aria-describedby="hint"></textarea>
-<div class="examples"><small><span data-zh="试一试" data-en="Try">Try</span></small><button type="button" id="ex0"></button><button type="button" id="ex1"></button><button type="button" id="ex2"></button><button type="button" id="restore" hidden><span data-zh="恢复我的内容" data-en="Restore my text">Restore my text</span></button></div>
+<div class="examples"><small><span data-zh="试一试" data-en="Try">Try</span></small><button type="button" id="ex0"></button><button type="button" id="ex1"></button><button type="button" id="ex2"></button><button type="button" id="ex3"></button><button type="button" id="restore" hidden><span data-zh="恢复我的内容" data-en="Restore my text">Restore my text</span></button></div>
 <details id="prefs"><summary id="summary"></summary>
 <div class="options">
 <label id="lenLabel"><span data-zh="总页数" data-en="Total slides">Total slides</span><input id="count" type="number" min="1" step="1"></label>
 <label id="langLabel"><span data-zh="演示语言" data-en="Deck language">Deck language</span><select id="language"><option value="auto"></option><option value="en"></option><option value="zh"></option><option value="both"></option><option value="ja"></option><option value="es"></option><option value="fr"></option><option value="other"></option></select></label>
 <label id="otherLabel" class="wide" hidden><span data-zh="指定语言" data-en="Other language">Other language</span><input id="other"></label>
 <label class="wide"><span data-zh="动效偏好" data-en="Motion">Motion</span><select id="motion"><option value="auto"></option><option value="spin"></option><option value="low"></option></select></label>
+<label class="wide"><span data-zh="给谁看，希望他们看懂什么（可选）" data-en="Audience and takeaway (optional)">Audience and takeaway (optional)</span><input id="goal"></label>
 <label class="wide"><span data-zh="补充要求（可选）" data-en="Other preferences (optional)">Other preferences (optional)</span><input id="style"></label>
 <label class="wide" for="plan"><input type="checkbox" id="plan"><span data-zh="先看方案，确认后再制作" data-en="Show the plan first and wait for approval">Show the plan first and wait for approval</span></label>
 </div></details>
@@ -857,7 +958,7 @@ video:focus-visible {
 <footer>
 <div><p><span data-zh="也可在 Codex 中直接发送" data-en="Or send this directly in Codex">Or send this directly in Codex</span> <code id="direct"></code></p>
 <p><span data-zh="此页在本地生成请求，不上传输入内容。发送前请核对材料和权限。" data-en="This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.">This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.</span></p>
-<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.2</p></div>
+<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.3</p></div>
 <div>
 <details><summary><span data-zh="开始前需要准备什么？" data-en="What do I need?">What do I need?</span></summary>
 <p><span data-zh="使用能读写 PPTX 的 Codex 环境。随附工具需要 Python 3.9 以上及 lxml，Pillow 仅用于可选检查。可先让 Codex 自检。此网页只生成请求，文件由 Codex 制作。" data-en="Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.">Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.</span></p></details>
@@ -884,7 +985,7 @@ let zh = /^zh/i.test(navigator.language || ""),
   edit = false;
 const tr = (cn, en) => (zh ? cn : en);
 const press = (id, v) => $(id).setAttribute("aria-pressed", String(v));
-const examples = [$("ex0"), $("ex1"), $("ex2")];
+const examples = [$("ex0"), $("ex1"), $("ex2"), $("ex3")];
 const modes = [{}, {}];
 let draft = "",
   exampleText = "";
@@ -942,10 +1043,13 @@ function update() {
       parts.push(tr("演示语言为" + label + "。", "Write the slides in " + label + "."));
     }
   }
+  const goal = $("goal").value.trim();
+  if (goal)
+    parts.push(tr("请围绕这个受众和目标来做。", "Keep this audience and goal in mind. ") + goal);
   if (extra) parts.push(extra);
   const limit =
     /不旋转|不转动|不转盘|不要.{0,3}(?:转盘|旋转|动效)|禁(?:止)?(?:用)?(?:旋转|转盘|动效)|纯静态|\b(?:no|without|avoid|disable) (?:a |the )?(?:carousel|motion|rotation|animation|spin)\b|static only/i;
-  if ((edit || count.value !== "1") && !limit.test(subject + " " + extra)) {
+  if ((edit || count.value !== "1") && !limit.test([subject, extra, goal].join(" "))) {
     if (kind === "spin")
       parts.push(
         tr(
@@ -969,8 +1073,8 @@ function update() {
             "Keep the rotating carousel within the requested transitions and respect the original constraints.",
           )
         : tr(
-            "按内容选择转盘主体。从封面到结尾，每次换页都让上一件旋出、下一件旋入同一主位。明确的用户限制优先。",
-            "Choose subjects that fit the story. Use a continuous rotating carousel from cover to close. Each subject turns out as the next rotates into the same position. Respect explicit constraints in my brief.",
+            "按内容选择主体，保留原比例。从封面到结尾，上一件旋出、下一件旋入同一主位，每次换位都让观众看懂一条新线索。以我的明确要求为准。",
+            "Use a continuous rotating carousel from cover to close. Preserve subject proportions. Each turn should bring a new clue into the same focal position. Respect my explicit constraints.",
           ),
     );
   }
@@ -998,6 +1102,12 @@ const media = [
     "Compare median lunch prep times at two sushi shops. A went from 12 to 9 minutes, B from 10 to 8. Show managers which improved more and which is faster now. Label the figures as sample data.",
   ],
   ["月相", "Moon phases", "月相", "Moon phases"],
+  [
+    "竖版海报",
+    "Posters",
+    "给设计初学者看一组虚构演出的竖版海报。比较街头和大厅里，时间与厅号哪个应该更醒目。",
+    "Teach beginners how to prioritize time or venue on portrait concert posters for the street and the lobby. Use a fictional event.",
+  ],
 ];
 const edits = [
   [
@@ -1017,6 +1127,12 @@ const edits = [
     "Pacing",
     "只调整第 2 至 4 页的换页节奏，让观众能逐项读完对照。",
     "Adjust pacing on slides 2–4 only so the audience can read each comparison.",
+  ],
+  [
+    "保留比例",
+    "Proportions",
+    "只改第 2 页到第 3 页的换位，保持海报原比例，让角点避开正文。",
+    "Adjust only the handoff from slide 2 to 3. Keep the poster proportions and clear the text with every corner.",
   ],
 ];
 function localize() {
@@ -1058,13 +1174,17 @@ function localize() {
     : tr("例如，给第一次去日本的游客介绍寿司", "For example, a guide to ordering sushi in Japan");
   $("summary").textContent = edit
     ? tr("动效偏好、其他要求或先看方案", "Motion, preferences or plan first")
-    : tr("调整页数、语言、动效或先看方案", "Slide count, language, motion or plan first");
+    : tr("受众、页数、语言、动效或先看方案", "Audience, length, language, motion or plan first");
   out.placeholder = tr(
     "填好上方内容后，这里会出现可复制的请求。",
     "Your prompt will appear here as you type.",
   );
   count.placeholder = tr("默认 10", "Default 10");
   $("other").placeholder = tr("例如，意大利文", "For example, Italian");
+  $("goal").placeholder = tr(
+    "例如，让新手一眼看出海报的重点",
+    "Help beginners spot the most important detail.",
+  );
   $("style").placeholder = edit
     ? tr("例如，按方向键推进", "For example, advance on click")
     : tr("例如，给小学生看，手绘图鉴风格", "For example, an illustrated field guide for kids");
@@ -1113,6 +1233,7 @@ function switchMode(next) {
     exampleText,
     kind: $("motion").value,
     style: $("style").value,
+    goal: $("goal").value,
     plan: $("plan").checked,
     open: $("prefs").open,
   });
@@ -1123,6 +1244,7 @@ function switchMode(next) {
   exampleText = prev.exampleText || "";
   $("motion").value = prev.kind || "auto";
   $("style").value = prev.style || "";
+  $("goal").value = prev.goal || "";
   $("plan").checked = !!prev.plan;
   $("prefs").open = !!prev.open;
   localize();
@@ -1146,6 +1268,7 @@ form.addEventListener("reset", (e) => {
   topic.value = "";
   $("motion").value = "auto";
   $("style").value = "";
+  $("goal").value = "";
   $("plan").checked = false;
   if (!edit) {
     count.value = "";
@@ -1231,13 +1354,23 @@ form.addEventListener("submit", async (e) => {
       copied,
     );
 });
-function showDemo(compare) {
-  if (compare) movie.pause();
-  $("guestDemo").hidden = compare;
-  $("managerDemo").hidden = !compare;
-  press("guest", !compare);
-  press("manager", compare);
+function showDemo(tab) {
+  if (tab !== "guest") movie.pause();
+  for (const key of ["guest", "poster", "manager"]) {
+    $(key + "Demo").hidden = key !== tab;
+    press(key, key === tab);
+  }
 }
+function flipPoster(second) {
+  $("stage").classList.toggle("venue", second);
+  press("when", !second);
+  press("where", second);
+  $("timeCopy").hidden = second;
+  $("venueCopy").hidden = !second;
+}
+$("poster").addEventListener("click", () => showDemo("poster"));
+$("when").addEventListener("click", () => flipPoster(false));
+$("where").addEventListener("click", () => flipPoster(true));
 function showFinding(fast) {
   press("difference", !fast);
   press("speed", fast);
@@ -1246,8 +1379,8 @@ function showFinding(fast) {
   $("fastest").classList.toggle("mark", fast);
   $("finding").textContent = fast ? "Shop B is faster now." : "Shop A saved more time.";
 }
-$("guest").addEventListener("click", () => showDemo(false));
-$("manager").addEventListener("click", () => showDemo(true));
+$("guest").addEventListener("click", () => showDemo("guest"));
+$("manager").addEventListener("click", () => showDemo("manager"));
 $("difference").addEventListener("click", () => showFinding(false));
 $("speed").addEventListener("click", () => showFinding(true));
 const jumps = document.querySelectorAll(".chapters button");

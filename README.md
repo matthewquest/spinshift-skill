@@ -13,7 +13,7 @@
 
 *From the PowerPoint slide show for Sushi by Sight. [Still image](skills/spinshift/assets/sushi.jpg) · [Full video](skills/spinshift/assets/sushi.mp4)*
 
-**Preview · 1.0.0-rc.2**  |  [License decision pending](#project-status)
+**Preview · 1.0.0-rc.3**  |  [License decision pending](#project-status)
 
 ## Get started
 
@@ -37,12 +37,15 @@ New decks default to **10 slides in English**, including a cover, a chapter open
 
 | Your goal | Try this in Codex |
 | --- | --- |
+| Compare two designs | `$spinshift Teach beginners how concert posters guide the eye. Compare what matters on the street and in the lobby. Use a fictional event.` |
 | See each object in turn | `$spinshift Introduce five watch dials. Use a continuous rotating carousel from cover to closing. Settle each watch with 12 o’clock at the top.` |
 | Compare two results | `$spinshift Shop A cut prep time from 12 to 9 minutes. Shop B went from 10 to 8. Show who improved more and who is faster now. Label these as sample data.` |
 | Review the story first | `$spinshift Plan a six-slide talk on lunar phases for children. Wait for my approval before making the file.` |
 | Edit an attached deck | `$spinshift Change only the transition into slide 4. Keep the chart and its labels in place. Save a separate copy.` |
 
-A default 10-slide deck has nine connected handoffs, including the chapter openers. In a restaurant comparison, each shop’s signature dish can rotate into view while the figures stay put. The guide shows the table separately. For edits, only the requested transitions change.
+**Try Posters in the offline guide.** Switch between the start time and the hall. Both posters keep their tall shape. The change in type size shows which fact the audience needs first. Enter a topic to start your own deck. You can add an audience and a takeaway or let SpinShift choose an angle.
+
+A default 10-slide deck has nine connected handoffs, including the chapter openers. Each one needs a reason grounded in the material. A background can establish the setting, a still detail can anchor the eye and a small inset can bring back earlier evidence for comparison. The subject and your brief guide those choices. In a restaurant comparison, each shop’s signature dish can rotate into view while the figures stay put. The guide shows the table separately. For edits, only the requested transitions change.
 
 ## Setup and playback
 
