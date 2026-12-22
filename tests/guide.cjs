@@ -116,7 +116,9 @@ function ok(n, value) {
   ok("Public skill command", clipboard.includes("$spinshift"));
   ok(
     "One-word topic",
-    clipboard.endsWith("Moon phases") && !clipboard.includes("carousel"),
+    clipboard.endsWith("Moon phases") &&
+      clipboard.includes("rotating carousel") &&
+      clipboard.includes("cover to close"),
   );
   const draft = "A comparison of <i>local</i> figures.\nQ1,Q2\n128,99";
   topic.value = draft;
@@ -163,7 +165,8 @@ function ok(n, value) {
     "Existing deck isolation",
     clipboard.includes("slide 2") &&
       clipboard.includes("editable copy") &&
-      !/Chinese|Students|carousel|approval|6 slides/.test(clipboard),
+      clipboard.includes("within the requested transitions") &&
+      !/Chinese|Students|cover to close|approval|6 slides/.test(clipboard),
   );
   await click("lang");
   await click("ex1");
@@ -211,6 +214,13 @@ function ok(n, value) {
   ok(
     "Edit remains after resetting new mode",
     topic.value.includes("减少") && !out.value.includes("6 页"),
+  );
+  await click("newDeck");
+  topic.value = "月相";
+  await submit();
+  ok(
+    "中文默认转盘",
+    clipboard.includes("旋入同一主位") && clipboard.endsWith("月相"),
   );
   const str = "我只需要 3 页中文，保留原始数据，不旋转。";
   await click("newDeck");

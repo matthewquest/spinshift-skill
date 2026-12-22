@@ -1,5 +1,7 @@
 # 写入原生动效
 
+本文工具用于底稿。先按[转盘实测参数](rotation.md#从实测数据生成起点)建立序列。完成后执行 turntable.py deliver 全稿检查，以下单页操作和通用 check 不验收转盘。
+
 ### 首次使用和排错
 
 在技能目录运行 `python3 scripts/doctor.py`（Windows 可使用环境中的 Python 启动器）。用相同解释器运行其他脚本。它仅在内存写入并重读一对测试页，不读取客户文件、不联网、不安装软件。报告 `native_write` 表示测试通过，`optional_overlap_check` 只涉及路径采样。缺文件时重新解压完整目录。若仅缺 Pillow，跳过采样，直接检查放映帧。

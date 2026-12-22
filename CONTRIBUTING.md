@@ -21,13 +21,15 @@ python -m unittest discover -s tests -v
 node tests/guide.cjs
 ```
 
+A new deck must show N−1 rotating handoffs. Treat any missing one as a release blocker. Run `python skills/spinshift/scripts/turntable.py deliver reviewed.pptx sequence.json --slides 10 --out final.pptx` with the actual requested count. Review every pair in Slide Show view. The command checks structure and cannot judge visual clarity.
+
 The Python tests create temporary OOXML packages and exercise the command-line tools. The Node tests run the guide logic with simulated browser controls. Neither test suite renders a PowerPoint slide show.
 
 ## Review a change
 
 - Open `START-HERE.html` offline in a browser. Try both languages, keyboard navigation, a narrow viewport and a blocked clipboard. Check that switching examples or modes preserves the draft.
 - Give Codex a topic, then ask for a plan only. Try a different slide count and language. Check that preferences override defaults. Use a synthetic deck to check an isolated edit.
-- Test the same facts with two audience questions. If the audience needs simultaneous comparison, keep both values visible. When testing a carousel, follow one subject, one title and one static reference through the whole transition.
+- Test the same facts with two audience questions. If the audience needs simultaneous comparison, keep both values visible. On every new deck, follow one subject, one title and one static reference through the whole transition.
 - Use Slide Show view in a Morph-capable PowerPoint version for playback claims. Identify the player, version and any checks you could not run.
 - Keep release numbers in `SKILL.md`, the guide and both READMEs aligned. Check the extracted ZIP and a clean installation of `skills/spinshift`.
 

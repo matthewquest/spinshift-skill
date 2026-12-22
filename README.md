@@ -2,7 +2,7 @@
 
 [简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) · [26-second demo](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
 
-**Turn a topic or an existing PowerPoint into an editable presentation with motion that helps people follow the story.** SpinShift is a skill for Codex. Give it a subject, a few notes or a `.pptx` and tell it what your audience needs to understand.
+**SpinShift turns a brief into an editable PowerPoint carousel.** As one subject turns out, the next rotates into the same viewing position. Start with just a topic. Codex chooses objects, staging and pacing that suit your audience.
 
 <a href="https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4">
   <picture>
@@ -13,7 +13,7 @@
 
 *From the PowerPoint slide show for Sushi by Sight. [Still image](skills/spinshift/assets/sushi.jpg) · [Full video](skills/spinshift/assets/sushi.mp4)*
 
-**Preview · 1.0.0-rc.1**  |  [License decision pending](#project-status)
+**Preview · 1.0.0-rc.2**  |  [License decision pending](#project-status)
 
 ## Get started
 
@@ -42,7 +42,7 @@ New decks default to **10 slides in English**, including a cover, a chapter open
 | Review the story first | `$spinshift Plan a six-slide talk on lunar phases for children. Wait for my approval before making the file.` |
 | Edit an attached deck | `$spinshift Change only the transition into slide 4. Keep the chart and its labels in place. Save a separate copy.` |
 
-In the sushi demo, each plate turns into the same viewing position. In the service-time comparison, the numbers stay still and the emphasis moves. Open **Compare service times** in the guide to try both questions with the same data.
+A default 10-slide deck has nine connected handoffs, including the chapter openers. In a restaurant comparison, each shop’s signature dish can rotate into view while the figures stay put. The guide shows the table separately. For edits, only the requested transitions change.
 
 ## Setup and playback
 

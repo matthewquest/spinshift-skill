@@ -794,7 +794,7 @@ video:focus-visible {
 <section aria-label="两种示例" data-aria-en="Two demos">
 <div class="showcase" role="group" aria-label="切换示例，仅供预览" data-aria-en="Switch demos without changing your request">
 <button type="button" id="guest" aria-pressed="true" aria-controls="guestDemo"><span data-zh="给顾客认寿司" data-en="Identify sushi">Identify sushi</span></button>
-<button type="button" id="manager" aria-pressed="false" aria-controls="managerDemo"><span data-zh="帮店长看效率" data-en="Compare service times">Compare service times</span></button>
+<button type="button" id="manager" aria-pressed="false" aria-controls="managerDemo"><span data-zh="对照区示例" data-en="Stable comparison area">Stable comparison area</span></button>
 </div>
 <figure id="guestDemo">
 <video id="movie" muted playsinline controls preload="metadata" aria-label="寿司转盘演示。满盘寿司依次旋转换位，最后留下空盘。可通过下方按钮跳转。" data-aria-en="A platter of sushi rotates through individual servings and ends with an empty plate." poster="sushi.jpg" src="sushi.mp4"></video>
@@ -822,12 +822,12 @@ video:focus-visible {
   <div class="focus" id="ring" aria-hidden="true"></div>
   </div>
 </div>
-<figcaption class="line"><strong lang="en">Lunch Service</strong><span><span data-zh="网页动效示意 · 模拟数据" data-en="Web demo · Sample data">Web demo · Sample data</span></span></figcaption>
+<figcaption class="line"><strong lang="en">Lunch Service</strong><span><span data-zh="仅示意转盘旁的固定读数区 · 模拟数据" data-en="Detail beside the carousel · Sample data">Detail beside the carousel · Sample data</span></span></figcaption>
 <div class="choices" role="group" aria-label="点选要回答的问题" data-aria-en="Choose a question">
 <button type="button" id="difference" aria-pressed="true"><span data-zh="哪家改善更多？" data-en="Who improved more?">Who improved more?</span></button>
 <button type="button" id="speed" aria-pressed="false"><span data-zh="哪家现在更快？" data-en="Who is faster now?">Who is faster now?</span></button>
 </div>
-<p class="help"><span data-zh="点选问题，看看为什么 A 店改善更多，B 店现在却更快。" data-en="Pick a question. The focus moves while the numbers stay in place.">Pick a question. The focus moves while the numbers stay in place.</span></p>
+<p class="help"><span data-zh="主画面可轮换两家店的招牌餐盘。这里只展示旁边保持静止的对照表。" data-en="In a full deck, each shop’s signature dish rotates into view. This detail shows only the table beside it.">In a full deck, each shop’s signature dish rotates into view. This detail shows only the table beside it.</span></p>
 </figure>
 </section>
 <form id="form" novalidate autocomplete="off">
@@ -857,12 +857,12 @@ video:focus-visible {
 <footer>
 <div><p><span data-zh="也可在 Codex 中直接发送" data-en="Or send this directly in Codex">Or send this directly in Codex</span> <code id="direct"></code></p>
 <p><span data-zh="此页在本地生成请求，不上传输入内容。发送前请核对材料和权限。" data-en="This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.">This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.</span></p>
-<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.1</p></div>
+<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.2</p></div>
 <div>
 <details><summary><span data-zh="开始前需要准备什么？" data-en="What do I need?">What do I need?</span></summary>
 <p><span data-zh="使用能读写 PPTX 的 Codex 环境。随附工具需要 Python 3.9 以上及 lxml，Pillow 仅用于可选检查。可先让 Codex 自检。此网页只生成请求，文件由 Codex 制作。" data-en="Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.">Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.</span></p></details>
 <details><summary><span data-zh="只看到淡入，或希望少一点动态？" data-en="Seeing a fade, or prefer less motion?">Seeing a fade, or prefer less motion?</span></summary>
-<p><span data-zh="请用支持平滑切换的 PowerPoint 打开 .pptx，进入放映并按右方向键。PDF 只能看静态效果。需要时选“减少动态”，或要求提供视频预览。" data-en="Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose reduced motion or request a video preview.">Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose reduced motion or request a video preview.</span></p>
+<p><span data-zh="请用支持平滑切换的 PowerPoint 打开 .pptx，进入放映并按右方向键。PDF 只能看静态效果。需要时选“轻柔转盘”，或要求提供视频预览。" data-en="Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose Gentle carousel or request a video preview.">Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose Gentle carousel or request a video preview.</span></p>
 <a href="https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint" target="_blank" rel="noopener noreferrer"><span data-zh="查看微软兼容说明" data-en="Microsoft compatibility guide">Microsoft compatibility guide</span></a></details>
 <details><summary><span data-zh="生成失败或想反馈问题？" data-en="If something goes wrong">If something goes wrong</span></summary>
 <p><span data-zh="先让 Codex 检查技能安装和原文件格式。需要反馈时，提供版本号、系统、播放器、页码和脱敏后的复现步骤。不要发送密码或客户原稿。" data-en="Ask Codex to check the skill and input format. When reporting an issue, include the version, operating system, player, slide number and anonymized steps. Omit passwords and private decks.">Ask Codex to check the skill and input format. When reporting an issue, include the version, operating system, player, slide number and anonymized steps. Omit passwords and private decks.</span></p>
@@ -943,22 +943,37 @@ function update() {
     }
   }
   if (extra) parts.push(extra);
-  if (kind === "spin")
-    parts.push(
+  const limit =
+    /不旋转|不转动|不转盘|不要.{0,3}(?:转盘|旋转|动效)|禁(?:止)?(?:用)?(?:旋转|转盘|动效)|纯静态|\b(?:no|without|avoid|disable) (?:a |the )?(?:carousel|motion|rotation|animation|spin)\b|static only/i;
+  if ((edit || count.value !== "1") && !limit.test(subject + " " + extra)) {
+    if (kind === "spin")
+      parts.push(
+        tr(
+          "参考演示中的转盘节奏，按本题调整视觉设计。",
+          "Match the demo carousel cadence with artwork suited to this topic.",
+        ),
+      );
+    if (kind === "low")
+      parts.push(
+        tr(
+          "请减少动态，保留可辨认的轻柔换位，去掉额外循环。",
+          "Use a gentle turn and omit secondary loops.",
+        ),
+      );
+    parts.splice(
+      1,
+      0,
       edit
         ? tr(
-            "只在指定范围内使用连续转盘，让主体逐页旋转换位。",
-            "Use a continuous rotating object carousel within the selected range.",
+            "只在指定转场内让主体连续旋转换位，遵守原稿限制。",
+            "Keep the rotating carousel within the requested transitions and respect the original constraints.",
           )
         : tr(
-            "从封面到结尾，每次换页都让主体连续旋转换位。",
-            "Use a continuous rotating object carousel for every transition from the cover through the closing slide.",
+            "按内容选择转盘主体。从封面到结尾，每次换页都让上一件旋出、下一件旋入同一主位。明确的用户限制优先。",
+            "Choose subjects that fit the story. Use a continuous rotating carousel from cover to close. Each subject turns out as the next rotates into the same position. Respect explicit constraints in my brief.",
           ),
     );
-  if (kind === "low")
-    parts.push(
-      tr("请减少动态，保持阅读位置稳定。", "Reduce motion and keep reading positions stable."),
-    );
+  }
   if (outline)
     parts.push(
       tr(
@@ -1035,8 +1050,8 @@ function localize() {
         "Describe the slides and changes. Attach your deck in Codex. Other slides stay intact.",
       )
     : tr(
-        "写个主题或粘贴材料。默认 10 页英文，动效由内容决定。",
-        "Start with a topic or paste your notes. The default is 10 slides in English, with motion tailored to the story.",
+        "写个主题或粘贴材料。默认 10 页英文，从封面到结尾连续旋转换位。",
+        "Start with a topic or paste your notes. Get 10 slides in English with a rotating carousel from cover to close.",
       );
   topic.placeholder = edit
     ? tr("例如，只改进入第 2 页的转场", "For example, adjust only the transition into slide 2.")
@@ -1067,11 +1082,11 @@ function localize() {
     ],
   );
   const mm = tr(
-    ["由内容决定", edit ? "指定范围连续转盘" : "整套连续转盘", "减少动态"],
+    [edit ? "指定范围连续转盘" : "连续转盘（默认）", "参考样片节奏", "轻柔转盘"],
     [
-      "Adapt to content",
-      edit ? "Carousel in the selected range" : "Continuous carousel",
-      "Reduced motion",
+      edit ? "Carousel in the selected range" : "Continuous carousel (default)",
+      "Match the demo cadence",
+      "Gentle carousel",
     ],
   );
   Array.from(lang.options).forEach((el, i) => (el.textContent = ll[i]));

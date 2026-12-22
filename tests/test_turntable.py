@@ -1,0 +1,139 @@
+"""End-to-end handoff tests with a generated ten-page package and no customer data."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from zipfile import ZipFile
+
+from test_motion import SCRIPTS, A, P, R, shape
+
+
+class TestTurntable(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.source = self.root / "base.pptx"
+        self.sequence = self.root / "sequence.json"
+        self.scene = self.root / "stage.pptx"
+        self.final = self.root / "delivery.pptx"
+        self.cues = self.root / "cues.json"
+        self.names = [f"!!subject{i}" for i in range(10)]
+        self.sequence.write_text(json.dumps({"subjects": self.names}))
+        with ZipFile(self.source, "w") as z:
+            ids = "".join(f'<p:sldId id="{256 + i}" r:id="s{i}"/>' for i in range(10))
+            rels = "".join(
+                f'<Relationship Id="s{i}" Type="{R}/slide" Target="slides/slide{i + 1}.xml"/>'
+                for i in range(10)
+            )
+            z.writestr(
+                "ppt/presentation.xml",
+                f'<p:presentation xmlns:p="{P}" xmlns:r="{R}"><p:sldIdLst>{ids}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
+            )
+            z.writestr("ppt/_rels/presentation.xml.rels", f"<Relationships>{rels}</Relationships>")
+            for i in range(10):
+                objects = "".join(
+                    shape(j + 2, n, 0) for j, n in enumerate(self.names) if abs(i - j) <= 1
+                )
+                z.writestr(
+                    f"ppt/slides/slide{i + 1}.xml",
+                    f'<p:sld xmlns:p="{P}" xmlns:a="{A}"><p:cSld><p:spTree>{objects}</p:spTree></p:cSld></p:sld>',
+                )
+        self.plan = self.command("plan", self.sequence, "--focus", "350", "355", "662")
+
+    def command(self, *args, script="turntable.py", error=None):
+        result = subprocess.run(
+            [sys.executable, "-B", SCRIPTS / script, *args],
+            cwd=self.root,
+            capture_output=True,
+            text=True,
+        )
+        if error:
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(error, result.stderr)
+            self.assertNotIn("Traceback", result.stderr)
+            self.assertFalse(self.final.exists())
+            return
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(result.stdout)
+
+    def build(self):
+        self.cues.write_text(json.dumps(self.plan))
+        self.command(
+            "apply", self.source, "--plan", self.cues, "--out", self.scene, script="motion.py"
+        )
+
+    def deliver(self, error=None):
+        return self.command(
+            "deliver", self.scene, self.sequence, "--slides", "10", "--out", self.final, error=error
+        )
+
+    def test_reference_and_delivery(self):
+        first = self.plan["1"]["poses"]
+        self.assertEqual(first[self.names[0]]["box"], [19, 24, 662, 662])
+        self.assertEqual(first[self.names[1]], dict(box=[-172, 587, 296, 296], angle=-61))
+        self.assertEqual(
+            self.plan["2"]["poses"][self.names[0]], dict(box=[-172, -173, 296, 296], angle=-65)
+        )
+        self.build()
+        self.assertEqual(self.deliver()["handoffs"], 9)
+        self.assertEqual(self.final.read_bytes(), self.scene.read_bytes())
+
+    def test_mirror_scale_and_tempo(self):
+        self.plan = self.command("plan", self.sequence, "--focus", "930", "360", "560", "--mirror")
+        self.plan["5"]["transition"]["ms"] = 1050
+        self.assertEqual(self.plan["1"]["poses"][self.names[1]]["angle"], 61)
+        self.build()
+        self.assertEqual(self.deliver()["handoffs"], 9)
+
+    def test_missing_chapter_transition(self):
+        self.plan["4"] = {
+            "transition": {"type": "fade", "ms": 400},
+            "poses": self.plan["4"]["poses"],
+        }
+        self.build()
+        self.deliver(error="3 -> 4 expected Morph")
+
+    def test_translation_only(self):
+        self.plan["1"]["poses"][self.names[1]]["angle"] = 0
+        self.build()
+        self.deliver(error="missing turn or displacement")
+
+    def test_tiny_rotation(self):
+        self.plan["1"]["poses"][self.names[1]]["angle"] = 0.1
+        self.build()
+        self.deliver(error="negligible turn")
+
+    def test_partial_sequence(self):
+        self.build()
+        self.sequence.write_text(json.dumps({"subjects": self.names[:2]}))
+        self.deliver(error="cover every slide")
+
+    def test_no_carousel(self):
+        self.scene = self.source
+        self.deliver(error="expected Morph")
+
+    def test_unseen_station(self):
+        self.plan = self.command("plan", self.sequence, "--focus", "-1000", "355", "662")
+        self.build()
+        self.deliver(error="off-stage")
+
+    def test_wrong_focus(self):
+        self.plan["6"]["poses"][self.names[5]]["box"][0] += 160
+        self.build()
+        self.deliver(error="shifted focus")
+
+    def test_same_entry_and_exit(self):
+        self.plan["2"]["poses"][self.names[0]]["box"] = self.plan["1"]["poses"][self.names[1]][
+            "box"
+        ]
+        self.build()
+        self.deliver(error="positions coincide")
+
+    def test_reversed_turn(self):
+        self.plan["6"]["poses"][self.names[6]]["angle"] = 61
+        self.build()
+        self.deliver(error="reversed turn")

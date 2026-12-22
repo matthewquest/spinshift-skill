@@ -21,6 +21,8 @@ def probe():
         "assets/sushi.jpg",
         "scripts/motion.py",
         "scripts/carousel.py",
+        "scripts/turntable.py",
+        "references/handoff.json",
         "scripts/sweep.py",
         *(
             "references/" + n + ".md"

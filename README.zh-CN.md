@@ -2,7 +2,7 @@
 
 [English](README.md) · [下载 ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) · [观看 26 秒演示](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
 
-**给 Codex 一个主题、一段材料或一份 PPT，做出可编辑的动态演示。** SpinShift 会根据听众需要看懂的内容，决定哪些物件要换位、哪些信息要留在原处。
+**SpinShift 用一句话生成可编辑的连续转盘 PPT。** 上一件旋出，下一件旋入同一个主位。只需给出主题，Codex 会根据内容选择转盘主体、构图和节奏。
 
 <a href="https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4">
   <picture>
@@ -13,7 +13,7 @@
 
 *画面取自《Sushi by Sight》的 PowerPoint 放映。[查看静帧](skills/spinshift/assets/sushi.jpg) · [完整视频](skills/spinshift/assets/sushi.mp4)*
 
-**候选版 · 1.0.0-rc.1**　|　[许可证待定](#项目状态)
+**候选版 · 1.0.0-rc.2**　|　[许可证待定](#项目状态)
 
 ## 第一次使用
 
@@ -42,7 +42,7 @@ $spinshift 帮第一次去日本的游客看图点寿司。
 | 先看方案 | `$spinshift 给小学生讲月相，6 页中文。先给方案，等我确认再做文件。` |
 | 局部修改 | 附上原稿，再发 `$spinshift 只调整进入第 4 页的转场，图表和数字的位置保持不变，另存副本。` |
 
-给游客认寿司时，餐盘依次转到同一个观察位。帮店长看效率时，数字留在原位，只移动强调标记。打开引导页的“帮店长看效率”，就能用同一组数字试试两个问题。
+默认 10 页，从封面、章题到结尾，共 9 次连续换位。比较门店时，可以让每家店的招牌餐盘轮流转入主位，数字留在固定区域。引导页单独展示了对照区。修改原稿时只在指定范围内换位。
 
 ## 安装和放映
 

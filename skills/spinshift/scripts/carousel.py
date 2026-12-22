@@ -22,7 +22,7 @@ def travel(a, b):
     return (b[0] - a[0], b[1] - a[1], b[2] / a[2], b[3] / a[3], (b[4] - a[4] + 180) % 360 - 180)
 
 
-def check(z, cfg):
+def check(z, cfg, *, adaptive=False):
     keys(cfg, "start subjects captions stationary entry_axis caption_anchor px degrees ratio")
     start, cast = cfg.get("start", 1), cfg["subjects"]
     groups, fixed = cfg.get("captions"), cfg.get("stationary", [])
@@ -61,7 +61,8 @@ def check(z, cfg):
             label = f"{n - 1} -> {n}"
             now = info[n - 1]
             require(now.get("transition") == "morph", label + " expected Morph")
-            require(now.get("ms") == info[start].get("ms"), label + " changed duration")
+            if not adaptive:
+                require(now.get("ms") == info[start].get("ms"), label + " changed duration")
             require(
                 now.get("ms") is not None and int(now["ms"]) > 0,
                 label + " missing positive duration",
@@ -103,14 +104,15 @@ def check(z, cfg):
                         all(abs(x - y) <= px for x, y in zip(ref, point)),
                         label + " shifted focus " + name,
                     )
-                    base = reference.setdefault(key, d)
-                    for metric, x, y, tol in zip(
-                        ("dx", "dy", "sx", "sy", "angle"), d, base, (px, px, ratio, ratio, deg)
-                    ):
-                        require(
-                            abs(x - y) <= tol,
-                            f"{label} {name} changed {metric}: {x:.4g} vs {y:.4g}",
-                        )
+                    if not adaptive:
+                        base = reference.setdefault(key, d)
+                        for metric, x, y, tol in zip(
+                            ("dx", "dy", "sx", "sy", "angle"), d, base, (px, px, ratio, ratio, deg)
+                        ):
+                            require(
+                                abs(x - y) <= tol,
+                                f"{label} {name} changed {metric}: {x:.4g} vs {y:.4g}",
+                            )
                     row[key] = [round(x, 5) for x in d]
             rows.append(row)
         previous = page

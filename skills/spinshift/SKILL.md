@@ -1,13 +1,22 @@
 ---
 name: spinshift
-description: Create editable, animated PowerPoint decks from a topic or source material, or add motion to selected slides in an existing PPTX. Use for content-led transitions, focus changes, continuous object carousels and SpinShift help. 按内容设计动效、局部修改、连续转盘换位或询问用法。仅分析原稿时不修改文件。
+description: SpinShift creates editable PowerPoint decks with a continuous rotating object carousel. Use it for turntable transitions, topic-specific rotating handoffs and scoped carousel edits. 用内容设计连续转盘，主体逐页旋转换位，封面至结尾保持连贯。支持安装、预览和局部修改。
 metadata:
-  version: "1.0.0-rc.1"
+  version: "1.0.0-rc.2"
 ---
 
 # SpinShift · 动效 PPT
 
 Respond in the user’s language. Default to 10 slides in English for a new deck. For edits, preserve the source language, page count and unrequested content.
+
+## 核心交付标准 · P0
+
+**A SpinShift deck must visibly rotate successive subjects into one shared focus position on every handoff. A missing carousel is a release blocker.** 用户只说主题、只上传材料或直接调用本技能，就已选择转盘。默认完整稿从封面到结尾逐页换位，含独立章题。10 页要有 9 次可见交接。选题、设计、构建、交付全部遵守这一约定。
+
+- 先理解材料，确定谁要看懂什么，再决定由什么主体承担转动、哪个细节能看出它在自转。先用一句话说出“上一件如何让位，哪一件转进来，为什么此刻看它”。内容决定载体、镜头位置、路径尺度、速度和视觉风格。保持核心动作，禁止为凑数编造事实或制造无关的圆盘装饰。
+- 材料抽象时，寻找与讲解有关的实体、可转部件或承载内容的观察面。比如讲字谜，可以让不同排字轮轮流转入主位，词义与答案留在稳定的阅读区。讲对比数据时可轮换代表不同观察对象的实物，保持数据坐标及必要证据静止。仅靠字母重排、焦点移动、背景转圈、淡化或平移均不合格。
+- 无法找到合理主体时，先重想视觉方案。仍与事实、用户限制或可访问性冲突时，明确说明冲突并提议具体载体，必要时只问一个问题。禁止默默降级或用普通动效冒充 SpinShift。减弱动态优先减少外围动效和运动幅度并保留可辨换位。用户明确要求禁转、纯静态或只有一页时尊重要求，说明该输出无法展示连续转盘，标明为单独的替代稿，不计为通过。
+- 安装、答疑、只看方案和仅检查文件不生成成稿。既有文件限制在用户授权范围内，单次转场按相邻两页验收，不能为满足全套标准擅改其他页面。
 
 ## 从一句话或一份材料开始
 
@@ -32,16 +41,11 @@ Respond in the user’s language. Default to 10 slides in English for a new deck
 
 **先做一遍没有动效的讲述。** 选定有依据的开场、转折和落点。逐页想清这页新增了什么、凭什么成立、下页为什么要出现。只看静态画面也能跟上主线，再选动作和素材。别为了凑齐轮换的物件、指定轨迹或默认页数改写事实、虚构分类、拆散需要同看的证据。内容不足时优先保证可信和完整，若确实需要偏离默认篇幅，简短说明。用户指定总页数时尊重该要求，缺关键材料时指出缺口。
 
-## 让动作解释内容
+## 让转盘解释内容
 
-**没有指定动作时由你决定。** 先判断一段里哪些关系值得看见，哪些参照必须留在原处。为关键转折试想两种讲法，包括只靠静态对照的可能。选择能让听众更容易看出变化、跟住对象或体会转折的一种。只给了题材、引用本技能、看到样片或要求“顺滑、统一”，都不表示指定转盘。
-
-- 在分镜里能说清关键动作前后，观众在看谁、发现了什么、为什么此时发生。动作可以贯穿一段，也可以只发生在证据、视角或讲述重点改变的那一刻。允许静止和停顿。无需逐页换花样。
-- **用内容反查动效。** 抹掉动作后少看懂了什么，或失去了哪处有意的节奏？若只剩装饰，先减掉。再换一个听众问题，原来的安排还合适吗？即使素材相同也可以有完全不同的讲法。拿不准或一份材料包含多种关系时，读[运动与叙事](references/movement.md)。
-- 同一段选取一套连贯的视角、主次与节奏。若理解需要同时看见两项，让两项都能读到。若同一对象发生变化，保持身份让人追得上。若前后是不同对象，别让运动暗示错误的变形、方向、因果或连续数值。文字跟随阅读需要，可保留、替换或整体交接。
-- **适合轮换时保留招牌动作。** 多个主体依次占据同一观察位，转动本身有辨认价值或叙事意味时，优先试[旋转换位](references/rotation.md)。要看得出谁转了方向、谁换了位置。圆形外观和主题关键词都不足以决定动作。无需把每个概念装进圆盘。
-- **明确要求转盘时兑现范围。** 用户点名整套转盘、示例同款换位或要求延续已选的整套转盘时，按[旋转换位](references/rotation.md)让范围内每一对相邻页连贯交接，包括章题和首尾。仅指定局部则限于该段。区分只借风格、只借局部光效和指定轨迹。若动作妨碍读数或方向判断，让合适的主体承担换位，必要的参照与对照证据保持可读。确有不可兼得的要求时说明具体冲突，给出最小调整建议。
-- 外围陈设与纯装饰默认静止。在停稳和换场途中都看一次留白。先调图文比例、位置与裁切，需要补充气氛再从本题环境取材。遵守减弱动态、自动播放和品牌要求。
+1. 先读[旋转换位](references/rotation.md)和[实测参考](references/source.md)。先在故事发生转折的两页上试做。围绕主位布置候场和退场，前后页各保留新旧两件主体，分别用同一个 !! 名称和同一份素材追踪每一件。两者同时有位移、自转和视觉主次变化。不能只转动内部图案或把同一件物体直接换图。
+2. 隐去文案检查。候场时能辨认下一件，换位时偏心特征能表现旋转，停稳后观众能立刻找到主角。旧件退位和新件进场要像同一轮转动。检查最接近时有无遮挡。先修正主体与裁切，再铺满整套。背景和外围装饰默认静止。
+3. 在连续换位上设计文字、解说和证据。可选择轻弧进入或正立直入，旧文案及时让位。按[叙事与辅助动效](references/movement.md)安排证据和强调。换一个受众问题可以改变选材和构图，保持转盘连贯。
 
 ## 组织完整演示
 
@@ -56,6 +60,7 @@ Respond in the user’s language. Default to 10 slides in English for a new deck
 
 ## 制作与交付
 
-- 按当前环境的演示文稿工作流制作有独立对象的 PPTX。读[原生写入](references/native.md)，用 `scripts/motion.py` 检视、写入和复核适用的动作。也可用其他原生能力。技术检查跟随已选方案。仅对选定的等节奏转盘段使用 `scripts/carousel.py`。需要对照转盘运动参数时读[运动观察示例](references/source.md)。
-- 按[放映验收](references/review.md)核对原意、动效和实际推进方式。新增完整稿核对可见页数，局部修改对比源文件未涉及部分。技术参数通过仍要检查观众是否读对。修正后复看受影响的前后页。
+- 在工作目录制备可编辑底稿。按[原生写入](references/native.md)处理对象，生成与讲述顺序对应的 sequence.json。用 scripts/turntable.py 的 plan 子命令可由实测参数生成第一版姿态。scripts/motion.py 只负责底稿检查和写入，单独通过不代表产品合格。
+- 对新建整套稿，先按[放映验收](references/review.md)检查内容、真实换位、阅读和遮挡。**交付前必须执行** `python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides N --out final.pptx`。用目标总页数替换 N。实际交付通过的文件。范围缺页、漏转、静态换图等任一项失败都按 P0 修复重跑，不得改小 N、放宽范围或绕过检查。局部编辑按[指定范围核对](references/rotation.md#指定范围核对)执行。
+- 若无法运行检查器或无法看清实际转动，说明验证缺口，只提供明确标记的待验证预览。结构通过不能取代画面验收。没有连续旋转换位不得宣称成功。
 - 先交付可打开的成稿，用一句话说明如何放映、哪些内容可编辑。能提供实放预览就附上。说明影响使用的假设、兼容性和验证缺口，区分原生放映、视频导出和示意。无需让用户阅读内部清单。播放受限时简述在 PowerPoint 放映模式中验证的方法。若有跨页重复对象，需要手改时说明如何同步前后副本。未达标项用用户能采取的下一步说明。
