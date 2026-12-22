@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Check a continuous sequence of native object Morph handoffs against its first pair."""
+
+import argparse
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+from motion import X, keys, order, read, require, resolve, run, scalar, unique, view
+
+
+def pose(page, name):
+    v = view(resolve(page, name))
+    require("box" in v, name + " needs explicit geometry")
+    x, y, w, h = v["box"]
+    require(w > 0 and h > 0, name + " needs positive size")
+    return (x + w / 2, y + h / 2, w, h, v["angle"])
+
+
+def travel(a, b):
+    return (b[0] - a[0], b[1] - a[1], b[2] / a[2], b[3] / a[3], (b[4] - a[4] + 180) % 360 - 180)
+
+
+def check(z, cfg):
+    keys(cfg, "start subjects captions stationary entry_axis caption_anchor px degrees ratio")
+    start, cast = cfg.get("start", 1), cfg["subjects"]
+    groups, fixed = cfg.get("captions"), cfg.get("stationary", [])
+    axis = cfg.get("entry_axis")
+    anchor = cfg.get("caption_anchor", "center")
+    require(anchor in ("center", "left", "right", "independent"), "unknown caption_anchor")
+    require("caption_anchor" not in cfg or groups, "caption_anchor needs captions")
+    require(type(start) is int and start > 0, "start must be a positive slide number")
+    require(isinstance(cast, list) and len(cast) >= 2, "specify at least two subjects")
+    require(
+        groups is None or isinstance(groups, list) and len(groups) == len(cast),
+        "one caption per subject",
+    )
+    require(axis is None or groups and axis in ("x", "y"), "entry_axis needs captions and x or y")
+    require(isinstance(fixed, list), "stationary must be a list")
+    require(
+        all(isinstance(n, str) and n.startswith("!!") for n in cast + (groups or []) + fixed),
+        "use !! names",
+    )
+    px, deg, ratio = [
+        scalar(cfg.get(k, v)) for k, v in (("px", 2), ("degrees", 1), ("ratio", 0.015))
+    ]
+    require(min(px, deg, ratio) >= 0, "negative tolerance")
+    files = order(z)
+    end = start + len(cast) - 1
+    require(end <= len(files), "sequence outside the presentation")
+    plan = {str(s): {"stationary": fixed} for s in range(start + 1, end + 1)}
+    info, _ = run(z, plan)
+    previous = None
+    reference = {}
+    rows = []
+    for i, n in enumerate(range(start, end + 1)):
+        page = read(z, files[n - 1])
+        require(not info[n - 1].get("hidden"), f"hidden slide {n}")
+        if previous is not None:
+            label = f"{n - 1} -> {n}"
+            now = info[n - 1]
+            require(now.get("transition") == "morph", label + " expected Morph")
+            require(now.get("ms") == info[start].get("ms"), label + " changed duration")
+            require(
+                now.get("ms") is not None and int(now["ms"]) > 0,
+                label + " missing positive duration",
+            )
+            row = {"pair": label, "ms": now.get("ms")}
+            for role, names in (("subject", cast), ("caption", groups)):
+                if names is None:
+                    continue
+                require(names[i - 1] != names[i], label + " repeated " + role)
+                for side, name in (("in", names[i]), ("out", names[i - 1])):
+                    key = role + "_" + side
+                    require(name in now.get("matched", []), label + " missing pair " + name)
+                    a, b = pose(previous, name), pose(page, name)
+                    d = travel(a, b)
+                    if role == "subject":
+                        require(
+                            abs(d[4]) > 0.01 and max(abs(d[0]), abs(d[1])) > 0.01,
+                            label + " missing turn or displacement " + name,
+                        )
+                    if key == "caption_in" and axis:
+                        require(
+                            abs(d[1 if axis == "x" else 0]) <= px, label + " off-axis entry " + name
+                        )
+                        require(abs(d[0 if axis == "x" else 1]) > 0.01, label + " no entry " + name)
+                        require(
+                            abs(d[4]) <= deg and max(abs(d[2] - 1), abs(d[3] - 1)) <= ratio,
+                            label + " caption tilts or rescales " + name,
+                        )
+                    focus = b if side == "in" else a
+                    # A display title and a paragraph may share an edge but not a center.
+                    point = focus[:2]
+                    if role == "caption" and anchor != "center":
+                        if anchor == "independent":
+                            point = ()
+                        else:
+                            point = (focus[0] + (-0.5 if anchor == "left" else 0.5) * focus[2],)
+                    ref = reference.setdefault(role + "_focus", point)
+                    require(
+                        all(abs(x - y) <= px for x, y in zip(ref, point)),
+                        label + " shifted focus " + name,
+                    )
+                    base = reference.setdefault(key, d)
+                    for metric, x, y, tol in zip(
+                        ("dx", "dy", "sx", "sy", "angle"), d, base, (px, px, ratio, ratio, deg)
+                    ):
+                        require(
+                            abs(x - y) <= tol,
+                            f"{label} {name} changed {metric}: {x:.4g} vs {y:.4g}",
+                        )
+                    row[key] = [round(x, 5) for x in d]
+            rows.append(row)
+        previous = page
+    return {"first": start, "last": end, "pairs": rows}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("deck", type=Path)
+    parser.add_argument("sequence", type=Path)
+    args = parser.parse_args()
+    try:
+        cfg = json.loads(args.sequence.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+        with zipfile.ZipFile(args.deck) as z:
+            print(json.dumps(check(z, cfg), ensure_ascii=False, indent=2))
+    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, X.XMLSyntaxError) as exc:
+        sys.exit(f"carousel: {exc}")

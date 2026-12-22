@@ -1,0 +1,58 @@
+# SpinShift
+
+[English](README.md) · [下载 ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) · [观看 26 秒演示](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
+
+**给 Codex 一个主题、一段材料或一份 PPT，做出可编辑的动态演示。** SpinShift 会根据听众需要看懂的内容，决定哪些物件要换位、哪些信息要留在原处。
+
+<a href="https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="skills/spinshift/assets/sushi.jpg">
+    <img src="docs/spinshift.gif" width="720" alt="《Sushi by Sight》放映片段。餐盘依次旋转到同一个位置，筷子和酱油碟保持静止。">
+  </picture>
+</a>
+
+*画面取自《Sushi by Sight》的 PowerPoint 放映。[查看静帧](skills/spinshift/assets/sushi.jpg) · [完整视频](skills/spinshift/assets/sushi.mp4)*
+
+**候选版 · 1.0.0-rc.1**　|　[许可证待定](#项目状态)
+
+## 第一次使用
+
+请在能制作和编辑 PowerPoint 的 Codex 环境中，把下面这句话发给 Codex。
+
+```text
+请用 $skill-installer 安装 https://github.com/matthewquest/spinshift-skill/tree/main/skills/spinshift
+```
+
+安装后打开新对话。如果还识别不到技能，先重启 Codex。接下来只需要说清主题。
+
+```text
+$spinshift 帮第一次去日本的游客看图点寿司。
+```
+
+新建演示默认 **10 页英文**，含封面、独立章节标题页和有收束感的结尾。想改页数、语言或风格，直接写在同一句话里。你可以全程用中文沟通。
+
+**想先看效果？** [下载 ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) 并完整解压，双击 **START-HERE.html**。点“首次安装”可查看安装步骤，也可以播放演示、尝试示例并复制自己的请求。中英文引导页支持离线使用，输入的内容只在本地生成请求，由你决定发给 Codex 的内容。
+
+## 想让观众看清什么？
+
+| 目标 | 可以直接复制给 Codex 的请求 |
+| --- | --- |
+| 逐件看清细节 | `$spinshift 介绍五款腕表的表盘。从封面到结尾用连续转盘逐一换位，每只表停稳后让 12 点朝上。` |
+| 看懂两组数字 | `$spinshift A 店出餐时间从 12 分钟降到 9 分钟，B 店从 10 分钟降到 8 分钟。说明谁改善更多、谁现在更快。请标明是示例数据。` |
+| 先看方案 | `$spinshift 给小学生讲月相，6 页中文。先给方案，等我确认再做文件。` |
+| 局部修改 | 附上原稿，再发 `$spinshift 只调整进入第 4 页的转场，图表和数字的位置保持不变，另存副本。` |
+
+给游客认寿司时，餐盘依次转到同一个观察位。帮店长看效率时，数字留在原位，只移动强调标记。打开引导页的“帮店长看效率”，就能用同一组数字试试两个问题。
+
+## 安装和放映
+
+- **检查环境**　发送 `$spinshift 检查安装和版本，暂不制作文件。` 随附动效工具需要 Python 3.9 以上和 `lxml`。Pillow 9.1 以上仅供可选的重叠检查使用。自检覆盖动效工具，制稿、图片生成和放映能力取决于当前环境。
+- **查看动效**　用[支持平滑切换的 PowerPoint](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint) 打开文件，进入放映后按右方向键。部分播放器可能显示淡化，PDF 只能查看静态画面。也可以直接要求减少动态。
+- **修改现有演示**　请提供可编辑、无宏的 `.pptx` 副本。默认保留原来的语言、页数和指定范围之外的内容。页码按文件顺序计算，包含隐藏页。
+- **更新与卸载**　先找到已安装的 `spinshift` 文件夹。更新前把自定义内容备份到技能目录之外，卸载时只移出这个文件夹。也可参阅 [Codex 技能文档](https://learn.chatgpt.com/docs/build-skills)。
+
+## 项目状态
+
+当前为候选版，项目许可证尚未确定。欢迎用中文或英文[反馈使用体验](https://github.com/matthewquest/spinshift-skill/issues/new/choose)。请勿在公开问题中上传客户演示、个人信息或内部材料。
+
+[测试与反馈](CONTRIBUTING.md) · [敏感问题反馈](SECURITY.md) · [技能说明](skills/spinshift/SKILL.md)

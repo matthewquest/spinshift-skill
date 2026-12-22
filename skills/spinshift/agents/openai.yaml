@@ -1,0 +1,4 @@
+interface:
+  display_name: "SpinShift"
+  short_description: "Animated PowerPoint decks from a topic or PPTX · 按内容设计动效"
+  default_prompt: "$spinshift"

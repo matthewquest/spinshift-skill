@@ -1,0 +1,1252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; media-src 'self' file: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpinShift · Quick start</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --ink: #192538;
+  --paper: #faf8f2;
+  --rule: #d9d4c8;
+  --accent: #a32d20;
+  --muted: #5e6166;
+  --serif: Georgia, "Songti SC", "Noto Serif SC", serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    16px/1.62 system-ui,
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+}
+.wrap {
+  width: min(1190px, 90%);
+  margin: auto;
+}
+header,
+footer,
+.line,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+header {
+  border-bottom: 1px solid var(--rule);
+  padding: 24px 0 19px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 700 22px/1.3 var(--serif);
+}
+.brand i {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--paper);
+  outline: 1px solid var(--accent);
+  position: relative;
+}
+.brand i:before {
+  content: "";
+  position: absolute;
+  background: var(--paper);
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  left: 4px;
+  top: 4px;
+}
+small,
+footer,
+.hint,
+figcaption,
+summary {
+  font-size: 14px;
+  color: var(--muted);
+}
+main {
+  padding: clamp(30px, 6vh, 84px) 0 34px;
+  display: grid;
+  grid-template-columns: 1.26fr 1fr;
+  gap: clamp(32px, 5vw, 78px);
+  align-items: start;
+}
+figure,
+form {
+  margin: 0;
+  min-width: 0;
+}
+h1 {
+  font: 700 clamp(30px, 3vw, 43px)/1.18 var(--serif);
+  margin: 0 0 12px;
+  letter-spacing: 0.02em;
+}
+p {
+  margin: 0;
+}
+video {
+  display: block;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  background: #ece2d3;
+  border-radius: 6px;
+  box-shadow: 0 10px 22px #442c0c13;
+}
+figcaption {
+  margin: 18px 0 14px;
+}
+figcaption strong {
+  font: normal 22px var(--serif);
+  color: var(--ink);
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-top: 1px solid var(--rule);
+}
+.chapters button {
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+  padding: 13px 0;
+  font-size: 15px;
+}
+.chapters span:not([data-en]) {
+  font:
+    italic 16px Georgia,
+    serif;
+  color: var(--accent);
+  padding-right: 8px;
+}
+.chapters button.active {
+  color: var(--accent);
+  border-color: currentColor;
+  font-weight: 600;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  border-radius: 0;
+}
+button,
+summary,
+select,
+label[for="plan"] {
+  cursor: pointer;
+}
+button {
+  background: transparent;
+  padding: 0;
+}
+button:hover,
+summary:hover {
+  color: var(--accent);
+}
+:focus-visible {
+  outline: 3px solid #1966a0;
+  outline-offset: 3px;
+}
+input:not([type="checkbox"]),
+textarea,
+select {
+  background: #fffdf9;
+  border: 1px solid #b7b4aa;
+  width: 100%;
+  border-radius: 6px;
+  padding: 11px 13px;
+}
+#topic {
+  font-size: 16px;
+  display: block;
+  resize: vertical;
+  min-height: 77px;
+  line-height: 1.55;
+}
+[hidden] {
+  display: none !important;
+}
+.showcase {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+  margin: 0 0 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.showcase button {
+  font-size: 16px;
+  padding: 4px 0 10px;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.showcase button[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+.showcase button:hover {
+  color: var(--accent);
+}
+.demo {
+  container-type: inline-size;
+}
+.scene {
+  aspect-ratio: 16/9;
+  border-radius: 6px;
+  background: #16283b;
+  color: #fff;
+  padding: 5% 6%;
+  box-shadow: 0 10px 22px #442c0c13;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.context {
+  font-size: 2.45cqw;
+  letter-spacing: 0.02em;
+  color: #c4d6e4;
+}
+.headline {
+  font: normal 5.8cqw/1.15 var(--serif);
+  color: #fff;
+}
+.results {
+  position: relative;
+  margin: 1.4cqw 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.results table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+}
+.results tr {
+  height: 9.5cqw;
+}
+.results tr:first-child {
+  height: 6.8cqw;
+}
+.results td {
+  font: 4.7cqw/1.2 var(--serif);
+  padding: 0;
+  border-top: 1px solid #496071;
+}
+.results th {
+  font-size: 2.65cqw;
+  color: #bdd0df;
+  font-weight: 500;
+  padding: 0;
+}
+.results th[scope="row"] {
+  font-size: 3cqw;
+  text-align: center;
+  color: #f8fafc;
+  border-top: 1px solid #496071;
+}
+.results td.mark {
+  color: #f8d69b;
+}
+.focus {
+  position: absolute;
+  box-sizing: border-box;
+  width: 25%;
+  height: 9.5cqw;
+  top: 6.8cqw;
+  left: 75%;
+  transition: transform 0.58s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+.focus:before {
+  content: "";
+  position: absolute;
+  inset: 0.6cqw 1.5cqw;
+  border-radius: 1cqw;
+  border: 2px solid #f8d69b;
+  background: #f8d69b15;
+}
+.focus.fast {
+  transform: translate(-100%, 100%);
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid var(--rule);
+}
+.choices button {
+  padding: 13px 0;
+  font-size: 15px;
+  border-top: 2px solid transparent;
+  margin-top: -1px;
+}
+.choices button[aria-pressed="true"] {
+  border-color: currentColor;
+  color: var(--accent);
+  font-weight: 600;
+}
+.help {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+form .hint {
+  margin-bottom: 16px;
+}
+#out {
+  max-height: 190px;
+}
+.options label {
+  min-width: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus {
+    transition: none;
+  }
+}
+@media (max-width: 490px) {
+  .showcase {
+    gap: 18px;
+    margin-bottom: 10px;
+  }
+  .showcase button {
+    font-size: 14px;
+  }
+  .choices button {
+    font-size: 14px;
+  }
+  .focus:before {
+    border-width: 1px;
+  }
+  .examples {
+    font-size: 13px;
+  }
+  .options {
+    grid-template-columns: 1fr;
+  }
+  .line {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .examples button {
+    min-height: 32px;
+  }
+}
+.examples {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+  margin: 9px 0 19px;
+}
+.examples button {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #dabcad;
+  min-height: 28px;
+}
+.examples button:hover {
+  text-decoration-color: currentColor;
+}
+
+summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--ink);
+}
+details[open] summary {
+  margin-bottom: 8px;
+}
+.options {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 12px;
+  font-size: 14px;
+}
+.options input,
+.options select {
+  margin-top: 4px;
+  font-size: 16px;
+}
+.wide {
+  grid-column: 1/-1;
+}
+#plan {
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+  margin: 0 7px 0 0;
+  accent-color: var(--accent);
+}
+.request {
+  margin-top: 19px;
+  padding-top: 17px;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+}
+#reset {
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#out {
+  border: 0;
+  background: #efede6;
+  line-height: 1.62;
+  font-size: 15px;
+  resize: vertical;
+  display: block;
+  margin: 9px 0 14px;
+  min-height: 76px;
+  overflow-wrap: anywhere;
+}
+#copy {
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border-radius: 6px;
+  width: 100%;
+  padding: 12px 8px;
+  letter-spacing: 0.04em;
+}
+#copy:hover {
+  background: #842317;
+}
+#status {
+  margin-top: 8px;
+  min-height: 24px;
+  font-size: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+#status.ready {
+  color: #22613d;
+}
+footer {
+  padding: 19px 0 28px;
+  border-top: 1px solid var(--rule);
+  align-items: baseline;
+  gap: 24px;
+}
+footer summary {
+  white-space: nowrap;
+  color: var(--muted);
+  padding: 0;
+}
+footer details[open] {
+  max-width: 420px;
+}
+code {
+  font:
+    14px ui-monospace,
+    monospace;
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 840px) {
+  .wrap {
+    width: min(600px, 89%);
+  }
+  main {
+    grid-template-columns: 1fr;
+    gap: 25px;
+  }
+  footer {
+    flex-direction: column;
+    gap: 16px;
+  }
+  header {
+    padding: 18px 0 15px;
+  }
+  figcaption {
+    margin: 12px 0 9px;
+  }
+  .chapters button {
+    padding: 9px 0;
+  }
+  .chapters span:not([data-en]) {
+    padding-right: 4px;
+  }
+  form .hint {
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 490px) {
+  .chapters button,
+  figcaption {
+    font-size: 13px;
+  }
+  .chapters span:not([data-en]) {
+    display: none;
+  }
+  figcaption strong {
+    font-size: 18px;
+  }
+  .examples {
+    gap: 12px;
+  }
+  main {
+    padding-top: 20px;
+  }
+  .brand {
+    font-size: 20px;
+  }
+}
+body {
+  line-height: 1.5;
+}
+header {
+  padding: 18px 0;
+}
+header .nav,
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.nav button {
+  font-size: 15px;
+  font-weight: 550;
+  padding: 9px 0;
+}
+#installToggle {
+  color: var(--accent);
+}
+#lang {
+  min-width: 52px;
+}
+main {
+  padding: clamp(25px, 4.4vh, 58px) 0 27px;
+  gap: clamp(34px, 4.2vw, 76px);
+}
+.mode {
+  gap: 0;
+  display: inline-flex;
+  background: #ece9df;
+  padding: 3px;
+  border-radius: 8px;
+  margin-bottom: 19px;
+}
+.mode button {
+  border: 1px solid transparent;
+  padding: 7px 16px;
+  font-weight: 550;
+  font-size: 14px;
+  border-radius: 6px;
+}
+.mode button[aria-pressed="true"] {
+  background: white;
+  border-color: #ddd8ce;
+  box-shadow: 0 1px 2px #261d1014;
+}
+h1 {
+  font-size: clamp(29px, 2.7vw, 38px);
+  margin-bottom: 9px;
+}
+html[lang="en"] h1 {
+  letter-spacing: -0.02em;
+}
+.examples {
+  gap: 4px 16px;
+  margin: 4px 0 10px;
+}
+.examples button {
+  min-height: 35px;
+}
+#restore {
+  color: var(--ink);
+}
+summary,
+.examples,
+footer {
+  line-height: 1.5;
+}
+#topic {
+  margin-top: 12px;
+}
+form .hint {
+  margin: 0;
+}
+#setup {
+  padding: 20px 0;
+  border-bottom: 1px solid var(--rule);
+  max-width: 980px;
+  margin: auto;
+}
+#setup h2 {
+  font: 600 26px var(--serif);
+  margin: 0 0 14px;
+}
+#setup p,
+footer p {
+  margin: 5px 0;
+}
+#setup p {
+  font-size: 15px;
+}
+#setup textarea {
+  resize: vertical;
+  font-size: 14px;
+}
+.copyrow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0;
+}
+#installCopy {
+  background: var(--ink);
+  color: white;
+  padding: 9px 16px;
+  border-radius: 5px;
+}
+#installResult {
+  font-size: 14px;
+  color: #215e41;
+}
+#setup details {
+  margin-top: 8px;
+}
+.request {
+  margin-top: 14px;
+  padding-top: 13px;
+}
+#out {
+  margin: 7px 0 10px;
+}
+#status,
+.help {
+  line-height: 1.5;
+}
+.help {
+  font-size: 14px;
+}
+#reset {
+  padding: 3px 6px;
+}
+.showcase {
+  gap: clamp(12px, 2.3vw, 34px);
+}
+.showcase button {
+  padding: 8px 0 11px;
+}
+#installToggle[aria-expanded="true"] {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: start;
+  padding-top: 14px;
+}
+footer details[open] {
+  max-width: none;
+}
+footer summary {
+  white-space: normal;
+  padding: 6px 0;
+  color: var(--ink);
+}
+footer a,
+#setup a {
+  color: var(--accent);
+}
+footer .version {
+  font-variant-numeric: tabular-nums;
+  color: #706858;
+}
+code {
+  overflow-wrap: anywhere;
+}
+video:focus-visible {
+  outline-offset: 4px;
+}
+@media (max-width: 840px) {
+  main {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  main > section {
+    order: 2;
+  }
+  form {
+    order: 1;
+  }
+  footer {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+  .nav button {
+    font-size: 14px;
+  }
+  header .nav {
+    gap: 13px;
+  }
+}
+@media (max-width: 490px) {
+  .wrap {
+    width: 91%;
+  }
+  .brand {
+    font-size: 18px;
+    gap: 8px;
+  }
+  .brand i {
+    width: 22px;
+    height: 22px;
+  }
+  header .nav {
+    gap: 12px;
+  }
+  .nav button {
+    font-size: 13px;
+  }
+  header {
+    padding: 10px 0;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mode {
+    display: flex;
+  }
+  .mode button {
+    flex: 1;
+    min-height: 40px;
+    padding: 6px;
+  }
+  .options {
+    grid-template-columns: 1fr;
+  }
+  .chapters button,
+  .choices button,
+  .examples button,
+  summary {
+    min-height: 40px;
+  }
+  .examples {
+    gap: 0 12px;
+  }
+  #topic {
+    font-size: 16px;
+  }
+  #lang {
+    min-width: 0;
+  }
+  .chapters span[data-en] {
+    display: inline;
+  }
+  .line {
+    flex-wrap: wrap;
+  }
+  #setup h2 {
+    font-size: 22px;
+  }
+  main {
+    padding: 18px 0 22px;
+    gap: 20px;
+  }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><div class="brand"><i aria-hidden="true"></i>SpinShift</div>
+<div class="nav"><button type="button" id="installToggle" aria-controls="setup" aria-expanded="false"><span data-zh="首次安装" data-en="Install skill">Install skill</span></button><button type="button" id="lang">中文</button></div>
+</header>
+<noscript>Enable JavaScript for the preview. In Codex you can also use <code>$spinshift Moon phases</code>. 预览需要启用 JavaScript，也可直接在 Codex 里调用技能。</noscript>
+<section id="setup" hidden>
+<h2><span data-zh="在 Codex 中安装" data-en="Set up in Codex">Set up in Codex</span></h2>
+<p><strong><span data-zh="需要可以读写 PPTX 的 Codex 环境。" data-en="You need Codex with PPTX authoring available.">You need Codex with PPTX authoring available.</span></strong> <span data-zh="这是 Codex 技能，安装后在对话里调用。随附的动效工具使用 Python 3.9 或更新版本及 lxml，安装请求会让 Codex 检查环境。" data-en="This skill runs in Codex. Its motion tools need Python 3.9 or later with lxml. The setup request asks Codex to check your environment.">This skill runs in Codex. Its motion tools need Python 3.9 or later with lxml. The setup request asks Codex to check your environment.</span></p>
+<p><span data-zh="1. 解压下载包，在 Codex 中打开包含 skills/spinshift 的仓库目录。只安装来自可信来源的文件。" data-en="1. Unzip the download. Open the repository folder containing skills/spinshift in Codex. Only install a package you trust.">1. Unzip the download. Open the repository folder containing skills/spinshift in Codex. Only install a package you trust.</span></p>
+<p><span data-zh="2. 将下面的请求复制到 Codex 发送，核对它提示的安装位置和权限。此页不会自动安装。" data-en="2. Paste this request into Codex and send it. Review the destination and any permission requests. This page does not install software.">2. Paste this request into Codex and send it. Review the destination and any permission requests. This page does not install software.</span></p>
+<textarea id="installText" aria-label="Installation request" rows="4" readonly spellcheck="false"></textarea>
+<div class="copyrow"><button id="installCopy" type="button"><span data-zh="复制安装请求" data-en="Copy setup request">Copy setup request</span></button><span id="installResult" role="status"></span></div>
+<p><span data-zh="3. 打开新对话，发送下方的测试请求。未识别时先重启 Codex，再检查是否多套了一层目录。" data-en="3. Start a chat and try the test below. If the skill is missing, restart Codex and check for an extra folder level.">3. Start a chat and try the test below. If the skill is missing, restart Codex and check for an extra folder level.</span></p>
+<code id="testPrompt"></code>
+<details><summary><span data-zh="手动安装、更新与卸载" data-en="Manual setup, updates and removal">Manual setup, updates and removal</span></summary>
+<p><span data-zh="将完整技能文件夹放入个人技能目录，确认文件位置为" data-en="Place the complete skill folder in your personal skills directory. Check for">Place the complete skill folder in your personal skills directory. Check for</span> <code>~/.agents/skills/spinshift/SKILL.md</code><span data-zh="。已安装旧版时先备份到技能目录外，再原位更新。只保留一个启用版本。卸载时仅移出该技能文件夹。" data-en=". If an older copy exists, back it up outside all skill directories and update it in place. Keep one active copy. To uninstall, move only this skill folder out.">. If an older copy exists, back it up outside all skill directories and update it in place. Keep one active copy. To uninstall, move only this skill folder out.</span></p>
+<a href="https://learn.chatgpt.com/docs/build-skills" target="_blank" rel="noopener noreferrer"><span data-zh="查看官方技能文档" data-en="Skill documentation">Skill documentation</span></a></details>
+</section>
+<main>
+<section aria-label="两种示例" data-aria-en="Two demos">
+<div class="showcase" role="group" aria-label="切换示例，仅供预览" data-aria-en="Switch demos without changing your request">
+<button type="button" id="guest" aria-pressed="true" aria-controls="guestDemo"><span data-zh="给顾客认寿司" data-en="Identify sushi">Identify sushi</span></button>
+<button type="button" id="manager" aria-pressed="false" aria-controls="managerDemo"><span data-zh="帮店长看效率" data-en="Compare service times">Compare service times</span></button>
+</div>
+<figure id="guestDemo">
+<video id="movie" muted playsinline controls preload="metadata" aria-label="寿司转盘演示。满盘寿司依次旋转换位，最后留下空盘。可通过下方按钮跳转。" data-aria-en="A platter of sushi rotates through individual servings and ends with an empty plate." poster="sushi.jpg" src="sushi.mp4"></video>
+<figcaption class="line"><strong lang="en">Sushi by Sight</strong><span><span data-zh="PowerPoint 放映节选 · 26 秒" data-en="PowerPoint excerpt · 26 sec">PowerPoint excerpt · 26 sec</span></span></figcaption>
+<div class="chapters" role="group" aria-label="暂停并跳到示例画面" data-aria-en="Pause and jump to a slide">
+<button type="button" data-at="0.25" class="active"><span>01</span><span data-zh="封面" data-en="Cover">Cover</span></button>
+<button type="button" data-at="2.3"><span>02</span><span data-zh="章题" data-en="Chapter">Chapter</span></button>
+<button type="button" data-at="5.2"><span>03</span><span data-zh="正文" data-en="Detail">Detail</span></button>
+<button type="button" data-at="25.55"><span>10</span><span data-zh="结尾" data-en="Closing">Closing</span></button>
+</div>
+<p class="help"><span data-zh="把不同的寿司依次转到同一个位置，方便看清形状和馅料。" data-en="Each plate turns into the same spot so diners can see the shape and filling.">Each plate turns into the same spot so diners can see the shape and filling.</span></p>
+</figure>
+<figure id="managerDemo" class="demo" hidden>
+<div class="scene" lang="en">
+  <div class="context">Lunch service &nbsp; / &nbsp; Median prep time in minutes</div>
+  <div class="headline" id="finding" aria-live="polite">Shop A saved more time.</div>
+  <div class="results">
+  <table aria-label="Median lunch preparation time before and after the pilot, in minutes">
+    <tbody>
+      <tr><th scope="col">Shop</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Saved</th></tr>
+      <tr><th scope="row">Shop A</th><td>12</td><td>9</td><td id="saved" class="mark">3</td></tr>
+      <tr><th scope="row">Shop B</th><td>10</td><td id="fastest">8</td><td>2</td></tr>
+    </tbody>
+  </table>
+  <div class="focus" id="ring" aria-hidden="true"></div>
+  </div>
+</div>
+<figcaption class="line"><strong lang="en">Lunch Service</strong><span><span data-zh="网页动效示意 · 模拟数据" data-en="Web demo · Sample data">Web demo · Sample data</span></span></figcaption>
+<div class="choices" role="group" aria-label="点选要回答的问题" data-aria-en="Choose a question">
+<button type="button" id="difference" aria-pressed="true"><span data-zh="哪家改善更多？" data-en="Who improved more?">Who improved more?</span></button>
+<button type="button" id="speed" aria-pressed="false"><span data-zh="哪家现在更快？" data-en="Who is faster now?">Who is faster now?</span></button>
+</div>
+<p class="help"><span data-zh="点选问题，看看为什么 A 店改善更多，B 店现在却更快。" data-en="Pick a question. The focus moves while the numbers stay in place.">Pick a question. The focus moves while the numbers stay in place.</span></p>
+</figure>
+</section>
+<form id="form" novalidate autocomplete="off">
+<div class="mode" role="group" aria-label="选择任务" data-aria-en="Deck task">
+<button id="newDeck" type="button" aria-pressed="true"><span data-zh="新建演示" data-en="New deck">New deck</span></button>
+<button id="editDeck" type="button" aria-pressed="false"><span data-zh="修改已有 PPT" data-en="Edit a PPTX">Edit a PPTX</span></button>
+</div>
+<h1><label for="topic" id="ask"></label></h1>
+<p class="hint" id="hint"></p>
+<textarea id="topic" rows="2" required spellcheck="false" aria-describedby="hint"></textarea>
+<div class="examples"><small><span data-zh="试一试" data-en="Try">Try</span></small><button type="button" id="ex0"></button><button type="button" id="ex1"></button><button type="button" id="ex2"></button><button type="button" id="restore" hidden><span data-zh="恢复我的内容" data-en="Restore my text">Restore my text</span></button></div>
+<details id="prefs"><summary id="summary"></summary>
+<div class="options">
+<label id="lenLabel"><span data-zh="总页数" data-en="Total slides">Total slides</span><input id="count" type="number" min="1" step="1"></label>
+<label id="langLabel"><span data-zh="演示语言" data-en="Deck language">Deck language</span><select id="language"><option value="auto"></option><option value="en"></option><option value="zh"></option><option value="both"></option><option value="ja"></option><option value="es"></option><option value="fr"></option><option value="other"></option></select></label>
+<label id="otherLabel" class="wide" hidden><span data-zh="指定语言" data-en="Other language">Other language</span><input id="other"></label>
+<label class="wide"><span data-zh="动效偏好" data-en="Motion">Motion</span><select id="motion"><option value="auto"></option><option value="spin"></option><option value="low"></option></select></label>
+<label class="wide"><span data-zh="补充要求（可选）" data-en="Other preferences (optional)">Other preferences (optional)</span><input id="style"></label>
+<label class="wide" for="plan"><input type="checkbox" id="plan"><span data-zh="先看方案，确认后再制作" data-en="Show the plan first and wait for approval">Show the plan first and wait for approval</span></label>
+</div></details>
+<div class="request">
+<div class="line"><label for="out"><span data-zh="发给 Codex 的请求" data-en="Your prompt for Codex">Your prompt for Codex</span></label><button id="reset" type="reset"><span data-zh="重置" data-en="Reset">Reset</span></button></div>
+<textarea readonly id="out" rows="2" spellcheck="false"></textarea>
+<button type="submit" id="copy"><span data-zh="复制请求" data-en="Copy prompt">Copy prompt</span></button>
+<p aria-live="polite" id="status"></p>
+</div></form></main>
+<footer>
+<div><p><span data-zh="也可在 Codex 中直接发送" data-en="Or send this directly in Codex">Or send this directly in Codex</span> <code id="direct"></code></p>
+<p><span data-zh="此页在本地生成请求，不上传输入内容。发送前请核对材料和权限。" data-en="This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.">This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.</span></p>
+<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.1</p></div>
+<div>
+<details><summary><span data-zh="开始前需要准备什么？" data-en="What do I need?">What do I need?</span></summary>
+<p><span data-zh="使用能读写 PPTX 的 Codex 环境。随附工具需要 Python 3.9 以上及 lxml，Pillow 仅用于可选检查。可先让 Codex 自检。此网页只生成请求，文件由 Codex 制作。" data-en="Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.">Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.</span></p></details>
+<details><summary><span data-zh="只看到淡入，或希望少一点动态？" data-en="Seeing a fade, or prefer less motion?">Seeing a fade, or prefer less motion?</span></summary>
+<p><span data-zh="请用支持平滑切换的 PowerPoint 打开 .pptx，进入放映并按右方向键。PDF 只能看静态效果。需要时选“减少动态”，或要求提供视频预览。" data-en="Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose reduced motion or request a video preview.">Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose reduced motion or request a video preview.</span></p>
+<a href="https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint" target="_blank" rel="noopener noreferrer"><span data-zh="查看微软兼容说明" data-en="Microsoft compatibility guide">Microsoft compatibility guide</span></a></details>
+<details><summary><span data-zh="生成失败或想反馈问题？" data-en="If something goes wrong">If something goes wrong</span></summary>
+<p><span data-zh="先让 Codex 检查技能安装和原文件格式。需要反馈时，提供版本号、系统、播放器、页码和脱敏后的复现步骤。不要发送密码或客户原稿。" data-en="Ask Codex to check the skill and input format. When reporting an issue, include the version, operating system, player, slide number and anonymized steps. Omit passwords and private decks.">Ask Codex to check the skill and input format. When reporting an issue, include the version, operating system, player, slide number and anonymized steps. Omit passwords and private decks.</span></p>
+<a href="https://github.com/matthewquest/spinshift-skill/issues/new/choose" target="_blank" rel="noopener noreferrer"><span data-en="Report an issue on GitHub" data-zh="在 GitHub 反馈问题">Report an issue on GitHub</span></a></details>
+</div></footer>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const form = $("form"),
+  topic = $("topic"),
+  count = $("count"),
+  lang = $("language"),
+  out = $("out"),
+  statusLine = $("status"),
+  movie = $("movie");
+let zh = /^zh/i.test(navigator.language || ""),
+  edit = false;
+const tr = (cn, en) => (zh ? cn : en);
+const press = (id, v) => $(id).setAttribute("aria-pressed", String(v));
+const examples = [$("ex0"), $("ex1"), $("ex2")];
+const modes = [{}, {}];
+let draft = "",
+  exampleText = "";
+function notice(msg, ready = false) {
+  statusLine.textContent = msg;
+  statusLine.className = ready ? "ready" : "";
+}
+function nextStep() {
+  return edit
+    ? tr(
+        "在 Codex 中附上原始 PPTX，粘贴请求并发送。",
+        "Attach the original PPTX in Codex, paste the prompt and send it.",
+      )
+    : tr("复制后，粘贴到 Codex 对话框并发送。", "Paste the prompt into Codex and send it.");
+}
+function update() {
+  const subject = topic.value,
+    n = Number(count.value),
+    custom = $("other").value.trim(),
+    extra = $("style").value.trim(),
+    kind = $("motion").value;
+  $("otherLabel").hidden = edit || lang.value !== "other";
+  notice(nextStep());
+  out.value = "";
+  out.style.height = "auto";
+  if (!subject.trim()) return topic;
+  if (!edit && (count.validity.badInput || (count.value && (!Number.isSafeInteger(n) || n < 1))))
+    return count;
+  if (!edit && lang.value === "other" && !custom) return $("other");
+  const outline = $("plan").checked;
+  const parts = [];
+  if (edit) {
+    parts.push(
+      tr("用 $spinshift 修改附上的 PPTX。", "Use $spinshift to edit the attached PPTX."),
+      subject,
+    );
+    parts.push(
+      tr(
+        "只处理指定范围，保留其余内容和已有动效，另存可编辑副本。",
+        "Limit changes to the requested scope. Keep other content and effects intact and save an editable copy.",
+      ),
+    );
+  } else {
+    parts.push(
+      tr(
+        "用 $spinshift " + (outline ? "规划" : "制作") + "一套可编辑的 PowerPoint 演示。",
+        "Use $spinshift to " + (outline ? "plan" : "create") + " an editable PowerPoint deck.",
+      ),
+      subject,
+    );
+    if (count.value)
+      parts.push(tr("总计 " + n + " 页。", n + " slide" + (n === 1 ? "" : "s") + " in total."));
+    if (lang.value !== "auto") {
+      const label = lang.value === "other" ? custom : lang.options[lang.selectedIndex].textContent;
+      parts.push(tr("演示语言为" + label + "。", "Write the slides in " + label + "."));
+    }
+  }
+  if (extra) parts.push(extra);
+  if (kind === "spin")
+    parts.push(
+      edit
+        ? tr(
+            "只在指定范围内使用连续转盘，让主体逐页旋转换位。",
+            "Use a continuous rotating object carousel within the selected range.",
+          )
+        : tr(
+            "从封面到结尾，每次换页都让主体连续旋转换位。",
+            "Use a continuous rotating object carousel for every transition from the cover through the closing slide.",
+          ),
+    );
+  if (kind === "low")
+    parts.push(
+      tr("请减少动态，保持阅读位置稳定。", "Reduce motion and keep reading positions stable."),
+    );
+  if (outline)
+    parts.push(
+      tr(
+        "先给我方案，等我确认后再做文件。",
+        "Show me the plan and wait for approval before creating or changing any file.",
+      ),
+    );
+  out.value = parts.join("\n");
+  out.style.height = Math.min(190, Math.max(76, out.scrollHeight + 2)) + "px";
+}
+const media = [
+  [
+    "寿司入门",
+    "Sushi",
+    "日本寿司，帮助第一次去日本的游客看图点单",
+    "Help first-time visitors to Japan order sushi by sight.",
+  ],
+  [
+    "门店对比",
+    "Two shops",
+    "两家寿司店午餐出餐时间的中位数。A 店从 12 分钟降到 9 分钟，B 店从 10 分钟降到 8 分钟。店长需要知道谁改善更多、谁现在更快。请标注为示例数据。",
+    "Compare median lunch prep times at two sushi shops. A went from 12 to 9 minutes, B from 10 to 8. Show managers which improved more and which is faster now. Label the figures as sample data.",
+  ],
+  ["月相", "Moon phases", "月相", "Moon phases"],
+];
+const edits = [
+  [
+    "局部转场",
+    "One transition",
+    "只改进入第 2 页的转场，保留所有原文与数字的位置。",
+    "Only change the transition into slide 2. Preserve all text and number positions.",
+  ],
+  [
+    "减少动态",
+    "Less motion",
+    "减少整套演示中的连续旋转和循环动画，保留必要的重点提示。",
+    "Reduce rotation and continuous loops across the deck. Preserve useful emphasis.",
+  ],
+  [
+    "调整节奏",
+    "Pacing",
+    "只调整第 2 至 4 页的换页节奏，让观众能逐项读完对照。",
+    "Adjust pacing on slides 2–4 only so the audience can read each comparison.",
+  ],
+];
+function localize() {
+  document.documentElement.lang = zh ? "zh-CN" : "en";
+  document.title = tr("SpinShift · 快速开始", "SpinShift · Quick start");
+  $("lang").textContent = tr("English", "中文");
+  document
+    .querySelectorAll("[data-zh]")
+    .forEach((el) => (el.textContent = zh ? el.dataset.zh : el.dataset.en));
+  document.querySelectorAll("[data-aria-en]").forEach((el) => {
+    if (!el.dataset.ariaZh) el.dataset.ariaZh = el.getAttribute("aria-label");
+    el.setAttribute("aria-label", zh ? el.dataset.ariaZh : el.dataset.ariaEn);
+  });
+  $("installText").setAttribute("aria-label", tr("安装请求", "Installation request"));
+  $("installText").value = tr(
+    "请检查当前仓库 skills/spinshift 里的技能。确认来源和内容后，安装到个人技能目录。如果已有同名版本，先在技能目录之外备份，保留我的自定义改动，避免重复安装。运行自检，告诉我版本、能否写入动效和还缺什么。不要修改演示文稿或全局 Python 环境。",
+    "Review the skill at skills/spinshift in this repository and install it for my user account once you have checked the source and contents. If it already exists, back it up outside skill directories, preserve my customizations and avoid duplicate installs. Run its self-check and report the version, native motion support and any missing requirements. Leave my decks and system Python untouched.",
+  );
+  $("installResult").textContent = "";
+  $("testPrompt").textContent = tr(
+    "$spinshift 检查安装和版本，暂不做文件。",
+    "$spinshift Check setup and version only. Do not make a deck.",
+  );
+  $("direct").textContent = tr("$spinshift 月相", "$spinshift Moon phases");
+  $("ask").textContent = edit
+    ? tr("想调整哪里？", "What should change?")
+    : tr("你想讲什么？", "What’s your topic?");
+  $("hint").textContent = edit
+    ? tr(
+        "说清页码和改动。发送时把原稿附到 Codex，默认保留其他部分。",
+        "Describe the slides and changes. Attach your deck in Codex. Other slides stay intact.",
+      )
+    : tr(
+        "写个主题或粘贴材料。默认 10 页英文，动效由内容决定。",
+        "Start with a topic or paste your notes. The default is 10 slides in English, with motion tailored to the story.",
+      );
+  topic.placeholder = edit
+    ? tr("例如，只改进入第 2 页的转场", "For example, adjust only the transition into slide 2.")
+    : tr("例如，给第一次去日本的游客介绍寿司", "For example, a guide to ordering sushi in Japan");
+  $("summary").textContent = edit
+    ? tr("动效偏好、其他要求或先看方案", "Motion, preferences or plan first")
+    : tr("调整页数、语言、动效或先看方案", "Slide count, language, motion or plan first");
+  out.placeholder = tr(
+    "填好上方内容后，这里会出现可复制的请求。",
+    "Your prompt will appear here as you type.",
+  );
+  count.placeholder = tr("默认 10", "Default 10");
+  $("other").placeholder = tr("例如，意大利文", "For example, Italian");
+  $("style").placeholder = edit
+    ? tr("例如，按方向键推进", "For example, advance on click")
+    : tr("例如，给小学生看，手绘图鉴风格", "For example, an illustrated field guide for kids");
+  const ll = tr(
+    ["按要求，默认英文", "英文", "中文", "中英双语", "日文", "西班牙文", "法文", "其他语言"],
+    [
+      "Default (English)",
+      "English",
+      "Chinese",
+      "Chinese and English",
+      "Japanese",
+      "Spanish",
+      "French",
+      "Other",
+    ],
+  );
+  const mm = tr(
+    ["由内容决定", edit ? "指定范围连续转盘" : "整套连续转盘", "减少动态"],
+    [
+      "Adapt to content",
+      edit ? "Carousel in the selected range" : "Continuous carousel",
+      "Reduced motion",
+    ],
+  );
+  Array.from(lang.options).forEach((el, i) => (el.textContent = ll[i]));
+  Array.from($("motion").options).forEach((el, i) => (el.textContent = mm[i]));
+  $("lenLabel").hidden = edit;
+  $("langLabel").hidden = edit;
+  count.disabled = edit;
+  lang.disabled = edit;
+  press("newDeck", !edit);
+  press("editDeck", edit);
+  examples.forEach((b, i) => {
+    const row = (edit ? edits : media)[i];
+    b.textContent = tr(row[0], row[1]);
+    b.dataset.text = tr(row[2], row[3]);
+  });
+  $("restore").hidden = !draft;
+  update();
+}
+function switchMode(next) {
+  if (edit === next) return;
+  Object.assign(modes[+edit], {
+    text: topic.value,
+    draft,
+    exampleText,
+    kind: $("motion").value,
+    style: $("style").value,
+    plan: $("plan").checked,
+    open: $("prefs").open,
+  });
+  edit = next;
+  const prev = modes[+next];
+  topic.value = prev.text || "";
+  draft = prev.draft || "";
+  exampleText = prev.exampleText || "";
+  $("motion").value = prev.kind || "auto";
+  $("style").value = prev.style || "";
+  $("plan").checked = !!prev.plan;
+  $("prefs").open = !!prev.open;
+  localize();
+  topic.focus();
+}
+$("newDeck").addEventListener("click", () => switchMode(false));
+$("editDeck").addEventListener("click", () => switchMode(true));
+$("lang").addEventListener("click", () => {
+  zh = !zh;
+  localize();
+});
+$("installToggle").addEventListener("click", () => {
+  $("setup").hidden = !$("setup").hidden;
+  $("installToggle").setAttribute("aria-expanded", String(!$("setup").hidden));
+});
+form.addEventListener("input", update);
+form.addEventListener("reset", (e) => {
+  e.preventDefault();
+  draft = "";
+  exampleText = "";
+  topic.value = "";
+  $("motion").value = "auto";
+  $("style").value = "";
+  $("plan").checked = false;
+  if (!edit) {
+    count.value = "";
+    lang.value = "auto";
+    $("other").value = "";
+  }
+  $("restore").hidden = true;
+  $("prefs").open = false;
+  update();
+  topic.focus();
+});
+function setTopic(text) {
+  topic.value = text;
+  update();
+  topic.focus();
+  topic.setSelectionRange(0, 0);
+}
+examples.forEach((b) =>
+  b.addEventListener("click", () => {
+    if (topic.value.trim() && topic.value !== exampleText) {
+      draft = topic.value;
+      $("restore").hidden = false;
+    }
+    exampleText = b.dataset.text;
+    setTopic(exampleText);
+  }),
+);
+$("restore").addEventListener("click", () => {
+  setTopic(draft);
+  draft = "";
+  exampleText = "";
+  $("restore").hidden = true;
+});
+async function copy(field) {
+  const message = field.value;
+  try {
+    await navigator.clipboard.writeText(message);
+    return true;
+  } catch {
+    field.focus();
+    field.select();
+    field.setSelectionRange(0, message.length);
+    try {
+      return document.execCommand("copy");
+    } catch {
+      return false;
+    }
+  }
+}
+const manual = () =>
+  tr(
+    "已选中。请按 ⌘C、Ctrl+C 或长按复制。",
+    "Text selected. Use ⌘C, Ctrl+C or long press to copy.",
+  );
+$("installCopy").addEventListener("click", async () => {
+  $("installResult").textContent = (await copy($("installText")))
+    ? tr("已复制。粘贴到 Codex 并发送。", "Copied. Paste into Codex and send.")
+    : manual();
+});
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const missing = update();
+  if (missing) {
+    if (missing !== topic) $("prefs").open = true;
+    missing.focus();
+    notice(
+      missing === topic
+        ? tr("请先填写内容或选择一个示例。", "Enter your request or try an example.")
+        : missing === count
+          ? tr("请填写大于 0 的整数页数。", "Enter a positive whole number of slides.")
+          : tr("请填写演示语言。", "Enter a deck language."),
+    );
+    return;
+  }
+  const message = out.value,
+    copied = await copy(out);
+  if (message === out.value)
+    notice(
+      copied
+        ? tr("已复制。", "Copied. ") +
+            (edit ? nextStep() : tr("回到 Codex，粘贴并发送即可。", "Paste into Codex and send."))
+        : manual(),
+      copied,
+    );
+});
+function showDemo(compare) {
+  if (compare) movie.pause();
+  $("guestDemo").hidden = compare;
+  $("managerDemo").hidden = !compare;
+  press("guest", !compare);
+  press("manager", compare);
+}
+function showFinding(fast) {
+  press("difference", !fast);
+  press("speed", fast);
+  $("ring").classList.toggle("fast", fast);
+  $("saved").classList.toggle("mark", !fast);
+  $("fastest").classList.toggle("mark", fast);
+  $("finding").textContent = fast ? "Shop B is faster now." : "Shop A saved more time.";
+}
+$("guest").addEventListener("click", () => showDemo(false));
+$("manager").addEventListener("click", () => showDemo(true));
+$("difference").addEventListener("click", () => showFinding(false));
+$("speed").addEventListener("click", () => showFinding(true));
+const jumps = document.querySelectorAll(".chapters button");
+jumps.forEach((b) =>
+  b.addEventListener("click", () => {
+    movie.pause();
+    movie.currentTime = Number(b.dataset.at);
+  }),
+);
+movie.addEventListener("timeupdate", () => {
+  const t = movie.currentTime,
+    idx = t < 1.35 ? 0 : t < 4.2 || (t >= 9.78 && t < 12.6) ? 1 : t < 23.82 ? 2 : 3;
+  jumps.forEach((b, i) => b.classList.toggle("active", idx === i));
+});
+localize();
+</script>
+</body></html>
