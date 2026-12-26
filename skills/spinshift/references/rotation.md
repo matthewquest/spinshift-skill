@@ -65,6 +65,23 @@ python3 scripts/turntable.py plan sequence.json --deck base.pptx --focus 335 360
 - 画面超出预留区时应先重新安排舞台和阅读区。用已有组、品牌页或定制分层时，保留实际对象和已有时间树，合并新姿态后检查前后页。主角本身的转动和换位仍是 P0。
 - `deliver` 需要 N−1 条非空且有区别的 purposes。只检查缺失和重复。交付者仍须核实每次交接的实际内容和证据。旧序列补充目的后即可重新验收，勿用页号或套话补齐。
 
+## 图片轮廓
+
+只对创作中的底稿执行。先选取可独立旋转的对象。优先用透明 PNG，保留原透明度。整幅设计、带标尺的证物、图表、多人照片、留白有含义的版面及用户锁定部分保留完整边界。只有分离一件实物确实有助于讲解时才选用轮廓识别。
+
+1. 用 `doctor.py` 查看 `optional_picture_outlines`。准备好按真实比例摆放的独立图片及相邻页的副本。对象名称与序列匹配。按需要只选其中的图片，名称含叹号时按当前终端的方式传递字面字符串。
+2. 以下命令只裁剪名为 `!!detail` 的主体及相同副本。若每个主角都是独立的单件实物，可用 `--isolate all`。不指定时完整保留素材。数字由当前画面决定。
+
+```sh
+python3 scripts/turntable.py plan sequence.json --deck base.pptx --focus 335 360 578 --lane 0 628 --isolate '!!detail' > cues.json
+python3 scripts/motion.py apply base.pptx --plan cues.json --out reviewed.pptx
+python3 scripts/motion.py check reviewed.pptx --plan cues.json
+```
+
+3. 将 cues 中的 `outlines` 与 `poses` 同步保留。脚本只分析本地内嵌的正向 RGB 或灰度 JPEG/PNG。沿主体外缘生成 PowerPoint 原生图片裁剪，保留原始像素，核对图片内容和所有同名副本。已有裁切、方向翻转、压边、分离物件或复杂底色可能导致拒绝。去掉不适合的选项，改用透明图、完整照片或其他可解释内容的实物。不要对同一副本反复套用。轮廓以外的像素仍存在于文件内，不可用作隐私遮盖。
+4. 规划器同时考虑主位大小、候场露出、转角、移动中的间距和阅读区。轮廓可用时按各物件实际投影计算，在相同主位及节奏下调整大小。完整矩形按外框估计。若预告仍太弱，先扩大主体区、移开固定点缀，或稍微减小主位长边，保留可辨转角。不要为了突出主体牺牲正文。
+5. 放映时在刚露出、两件最接近、停稳后三处检查。对照原图查细线、须、长尾、标签和细小缺口。透明留白、孔洞、投影和播放器差异仍需看实放。核对后按全稿 `deliver` 检查交付。只有静帧时说明待验证的部分。
+
 ## 指定范围核对
 
 仅修改指定范围时，按授权起始页设置 start，每个交接至少包含前后两页，进入第 3 页的单次修改从第 2 页核对。用 `python3 scripts/carousel.py show.pptx sequence.json` 对照等节奏段。完整新稿必须另过 deliver。

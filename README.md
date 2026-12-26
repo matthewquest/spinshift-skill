@@ -1,6 +1,6 @@
 # SpinShift
 
-[简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) · [26-second demo](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
+[简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.4/SpinShift-1.0.0-rc.4.zip) · [26-second demo](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
 
 **SpinShift turns a brief into an editable PowerPoint carousel.** As one subject turns out, the next rotates into the same viewing position. Start with just a topic. Codex chooses objects, staging and pacing that suit your audience.
 
@@ -13,14 +13,22 @@
 
 *From the PowerPoint slide show for Sushi by Sight. [Still image](skills/spinshift/assets/sushi.jpg) · [Full video](skills/spinshift/assets/sushi.mp4)*
 
-**Preview · 1.0.0-rc.3**  |  [License decision pending](#project-status)
+**Preview · 1.0.0-rc.4**  |  [License decision pending](#project-status)
 
-## Get started
+## From download to first deck
+
+1. **Install once.** Extract the versioned ZIP, open **START-HERE.html** and choose **Install skill**. Open that same folder in Codex and send the setup prompt. You can also install directly from GitHub below. Choose either route.
+2. **Give it a topic.** In a new chat, try `$spinshift European butterflies`. To work from your own files, attach them in Codex and send `$spinshift Use these files to introduce the project to a new teammate.` The offline page helps you write the prompt. You choose which files to share in Codex.
+3. **Present and refine.** Open the editable PPTX in Slide Show. To make a change, continue in the same chat with “Slow down the handoff into slide 4 only. Save a copy.”
+
+The default is 10 slides in English. You can change the language, length and art direction. Isolated objects can turn along their own contours. Posters keep their proportions. Automatic outlines work best on simple backgrounds when the optional image tools are available.
+
+## Install directly from GitHub
 
 Use Codex in a workspace that can create and edit PowerPoint files. Paste this into a Codex chat.
 
 ```text
-Use $skill-installer to install https://github.com/matthewquest/spinshift-skill/tree/main/skills/spinshift
+Use $skill-installer to install https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.4/skills/spinshift
 ```
 
 Start a new chat after installation. If Codex doesn't see the skill, restart it. Try a one-line brief.
@@ -30,8 +38,6 @@ $spinshift Help first-time visitors to Japan order sushi by sight.
 ```
 
 New decks default to **10 slides in English**, including a cover, a chapter opener and a distinct closing slide. Ask for a different length, language or style in the same message. SpinShift replies in your language.
-
-**Prefer a walkthrough?** [Download the ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip), extract it and open **START-HERE.html**. Choose **Install skill** for guided setup or try the examples and copy a prompt. The bilingual guide works offline. It builds the prompt locally. You choose what to send to Codex.
 
 ## What should move?
 
@@ -49,7 +55,7 @@ A default 10-slide deck has nine connected handoffs, including the chapter opene
 
 ## Setup and playback
 
-- **Check your setup** with `$spinshift Check the installation and version without making a deck.` The bundled tools use Python 3.9+ with `lxml`. Pillow 9.1+ is optional for overlap sampling. The diagnostic checks the motion tools. Deck creation, image generation and playback depend on your environment.
+- **Check your setup** with `$spinshift Check the installation and version without making a deck.` The bundled tools use Python 3.9+ with `lxml`. Optional photo outlines use the extra libraries in `requirements-outlines.txt`. The core carousel works without them. The diagnostic checks the motion tools. Deck creation, image generation and playback depend on your environment.
 - **Play the result** in Slide Show view in [PowerPoint with Morph support](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint). Advance with the right arrow. Some viewers show a fade. PDFs show still frames. You can request reduced motion.
 - **Work on a copy** when editing. Use an editable, macro-free `.pptx`. An edit keeps the source language and slide count unless you request changes. Specify slide numbers in file order, including hidden slides.
 - **Update or remove** the skill by locating your installed `spinshift` folder. Back up customizations outside the skills directory before replacing it. To uninstall, move only that folder out. See [Codex skill setup](https://learn.chatgpt.com/docs/build-skills).

@@ -12,7 +12,7 @@ Include the version, operating system, anonymized prompt, expected result and wh
 
 ## Run the checks
 
-From the repository root, use Python 3.9+ in an isolated environment and Node.js 18+ for the guide tests. The optional overlap sampler uses Pillow 9.1+. The tests need no user slides, credentials or installed PowerPoint.
+From the repository root, use Python 3.9+ in an isolated environment and Node.js 18+ for the guide tests. For the isolated photo tests, install `skills/spinshift/requirements-outlines.txt` in that same environment. With just the core dependencies, the four image cases skip. The tests need no user slides, credentials or installed PowerPoint.
 
 ```sh
 python -m pip install -r skills/spinshift/requirements.txt
@@ -29,10 +29,16 @@ The Python tests create temporary OOXML packages and exercise the command-line t
 
 ## Review a change
 
-- Open `START-HERE.html` offline in a browser. Try both languages, keyboard navigation, a narrow viewport and a blocked clipboard. Check that switching examples or modes preserves the draft.
+- From the extracted release ZIP, open `START-HERE.html` offline in a browser. Try both languages, keyboard navigation, a narrow viewport and a blocked clipboard. Check that switching examples or modes preserves the draft.
 - Give Codex a topic, then ask for a plan only. Try a different slide count and language. Check that preferences override defaults. Use a synthetic deck to check an isolated edit.
 - Test the same facts with two audience questions. If the audience needs simultaneous comparison, keep both values visible. On every new deck, follow one subject, one title and one static reference through the whole transition.
 - Use Slide Show view in a Morph-capable PowerPoint version for playback claims. Identify the player, version and any checks you could not run.
 - Keep release numbers in `SKILL.md`, the guide and both READMEs aligned. Check the extracted ZIP and a clean installation of `skills/spinshift`.
 
 The sushi preview uses AI-generated illustrations and an excerpt of a PowerPoint slide show. The service-time example uses fictional data. Keep personal source decks out of fixtures and screenshots.
+
+## Release checks
+
+- Check a single topic, attachments without text, a plan-only request and a text edit that must preserve the existing transitions. Check that people can edit the suggested follow-up.
+- Test mixed proportions and a narrow protrusion near a corner. Compare the full outline with the source and the waiting object with its arrival. Open at least one actual PowerPoint slide show or its exported motion preview.
+- Build the ZIP from the tested commit using `git archive`. Confirm its version, local links, media, self-check and tests in a fresh directory. Include a digest, release notes, compatibility limits and the verified installation link with the prerelease. Keep private test materials outside the archive.

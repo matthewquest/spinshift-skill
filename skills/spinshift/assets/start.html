@@ -854,6 +854,50 @@ video:focus-visible {
     transition: none;
   }
 }
+
+#materialChoice {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  cursor: pointer;
+  margin: 6px 0 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+#materialChoice input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+}
+#next {
+  font-size: 15px;
+  line-height: 1.5;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+#next strong {
+  display: block;
+  margin-bottom: 3px;
+}
+#follow {
+  font-size: 15px;
+  color: var(--accent);
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-align: left;
+}
+#afterCopy {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+}
+#followText {
+  font-size: 15px;
+  width: 100%;
+  margin-top: 7px;
+}
 </style>
 </head>
 <body>
@@ -865,7 +909,7 @@ video:focus-visible {
 <section id="setup" hidden>
 <h2><span data-zh="在 Codex 中安装" data-en="Set up in Codex">Set up in Codex</span></h2>
 <p><strong><span data-zh="需要可以读写 PPTX 的 Codex 环境。" data-en="You need Codex with PPTX authoring available.">You need Codex with PPTX authoring available.</span></strong> <span data-zh="这是 Codex 技能，安装后在对话里调用。随附的动效工具使用 Python 3.9 或更新版本及 lxml，安装请求会让 Codex 检查环境。" data-en="This skill runs in Codex. Its motion tools need Python 3.9 or later with lxml. The setup request asks Codex to check your environment.">This skill runs in Codex. Its motion tools need Python 3.9 or later with lxml. The setup request asks Codex to check your environment.</span></p>
-<p><span data-zh="1. 解压下载包，在 Codex 中打开包含 skills/spinshift 的仓库目录。只安装来自可信来源的文件。" data-en="1. Unzip the download. Open the repository folder containing skills/spinshift in Codex. Only install a package you trust.">1. Unzip the download. Open the repository folder containing skills/spinshift in Codex. Only install a package you trust.</span></p>
+<p><span data-zh="1. 完整解压，在 Codex 中打开包含 START-HERE.html 的整个文件夹。只安装来自可信来源的文件。" data-en="1. Unzip the download. In Codex, open the entire folder containing START-HERE.html. Only install a package you trust.">1. Unzip the download. In Codex, open the entire folder containing START-HERE.html. Only install a package you trust.</span></p>
 <p><span data-zh="2. 将下面的请求复制到 Codex 发送，核对它提示的安装位置和权限。此页不会自动安装。" data-en="2. Paste this request into Codex and send it. Review the destination and any permission requests. This page does not install software.">2. Paste this request into Codex and send it. Review the destination and any permission requests. This page does not install software.</span></p>
 <textarea id="installText" aria-label="Installation request" rows="4" readonly spellcheck="false"></textarea>
 <div class="copyrow"><button id="installCopy" type="button"><span data-zh="复制安装请求" data-en="Copy setup request">Copy setup request</span></button><span id="installResult" role="status"></span></div>
@@ -938,6 +982,7 @@ video:focus-visible {
 <h1><label for="topic" id="ask"></label></h1>
 <p class="hint" id="hint"></p>
 <textarea id="topic" rows="2" required spellcheck="false" aria-describedby="hint"></textarea>
+<label id="materialChoice"><input type="checkbox" id="materials"><span data-zh="我会在 Codex 附上自己的材料" data-en="I’ll attach my own material in Codex">I’ll attach my own material in Codex</span></label>
 <div class="examples"><small><span data-zh="试一试" data-en="Try">Try</span></small><button type="button" id="ex0"></button><button type="button" id="ex1"></button><button type="button" id="ex2"></button><button type="button" id="ex3"></button><button type="button" id="restore" hidden><span data-zh="恢复我的内容" data-en="Restore my text">Restore my text</span></button></div>
 <details id="prefs"><summary id="summary"></summary>
 <div class="options">
@@ -954,14 +999,19 @@ video:focus-visible {
 <textarea readonly id="out" rows="2" spellcheck="false"></textarea>
 <button type="submit" id="copy"><span data-zh="复制请求" data-en="Copy prompt">Copy prompt</span></button>
 <p aria-live="polite" id="status"></p>
+<div id="next" hidden>
+<strong id="nextTitle"></strong><p id="nextGuide"></p>
+<textarea id="followText" rows="2" spellcheck="false" aria-label="后续请求" data-aria-en="Follow-up request"></textarea>
+<button type="button" id="follow"><span data-zh="复制这句后续请求" data-en="Copy this follow-up">Copy this follow-up</span></button>
+<span id="afterCopy" role="status"></span></div>
 </div></form></main>
 <footer>
 <div><p><span data-zh="也可在 Codex 中直接发送" data-en="Or send this directly in Codex">Or send this directly in Codex</span> <code id="direct"></code></p>
 <p><span data-zh="此页在本地生成请求，不上传输入内容。发送前请核对材料和权限。" data-en="This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.">This page builds prompts locally. Nothing you type is uploaded by the page. Review what you share before sending it to Codex.</span></p>
-<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.3</p></div>
+<p class="version">SpinShift &nbsp;·&nbsp; 1.0.0-rc.4</p></div>
 <div>
 <details><summary><span data-zh="开始前需要准备什么？" data-en="What do I need?">What do I need?</span></summary>
-<p><span data-zh="使用能读写 PPTX 的 Codex 环境。随附工具需要 Python 3.9 以上及 lxml，Pillow 仅用于可选检查。可先让 Codex 自检。此网页只生成请求，文件由 Codex 制作。" data-en="Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.">Use Codex with PPTX authoring available. The included helpers need Python 3.9 or later with lxml. Pillow is optional. Ask Codex to check setup first. This page writes prompts. Codex creates the file.</span></p></details>
+<p><span data-zh="在能制作 PPTX 的 Codex 环境中安装，先让 Codex 自检。此页只生成请求，作品由 Codex 制作。照片与文档请直接附到对话。" data-en="Use Codex with PPTX authoring available. Have Codex check setup. This page prepares your prompt. Attach your files in Codex, where your deck is created.">Use Codex with PPTX authoring available. Have Codex check setup. This page prepares your prompt. Attach your files in Codex, where your deck is created.</span></p></details>
 <details><summary><span data-zh="只看到淡入，或希望少一点动态？" data-en="Seeing a fade, or prefer less motion?">Seeing a fade, or prefer less motion?</span></summary>
 <p><span data-zh="请用支持平滑切换的 PowerPoint 打开 .pptx，进入放映并按右方向键。PDF 只能看静态效果。需要时选“轻柔转盘”，或要求提供视频预览。" data-en="Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose Gentle carousel or request a video preview.">Try Slide Show in a Morph-capable version of PowerPoint. Open the .pptx and press the right arrow. PDFs are static. You can choose Gentle carousel or request a video preview.</span></p>
 <a href="https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint" target="_blank" rel="noopener noreferrer"><span data-zh="查看微软兼容说明" data-en="Microsoft compatibility guide">Microsoft compatibility guide</span></a></details>
@@ -994,6 +1044,11 @@ function notice(msg, ready = false) {
   statusLine.className = ready ? "ready" : "";
 }
 function nextStep() {
+  if (!edit && $("materials").checked)
+    return tr(
+      "在 Codex 对话里附上材料，再粘贴并发送。",
+      "Attach your files in the Codex chat, then paste and send.",
+    );
   return edit
     ? tr(
         "在 Codex 中附上原始 PPTX，粘贴请求并发送。",
@@ -1002,7 +1057,7 @@ function nextStep() {
     : tr("复制后，粘贴到 Codex 对话框并发送。", "Paste the prompt into Codex and send it.");
 }
 function update() {
-  const subject = topic.value,
+  const subject = topic.value.replace(/^\s*\$spinshift\s+/i, ""),
     n = Number(count.value),
     custom = $("other").value.trim(),
     extra = $("style").value.trim(),
@@ -1011,11 +1066,36 @@ function update() {
   notice(nextStep());
   out.value = "";
   out.style.height = "auto";
-  if (!subject.trim()) return topic;
+  $("next").hidden = true;
+  $("afterCopy").textContent = "";
+  const usingFiles = !edit && $("materials").checked;
+  topic.required = !usingFiles;
+  if (!edit)
+    topic.placeholder = usingFiles
+      ? tr(
+          "可以留空，也可以写明受众和重点。",
+          "Optional. Add a focus or audience, or leave this blank.",
+        )
+      : tr("例如，给第一次去日本的游客介绍寿司", "For example, a guide to ordering sushi in Japan");
+  if (!subject.trim() && !usingFiles) return topic;
   if (!edit && (count.validity.badInput || (count.value && (!Number.isSafeInteger(n) || n < 1))))
     return count;
   if (!edit && lang.value === "other" && !custom) return $("other");
   const outline = $("plan").checked;
+  if (
+    !edit &&
+    !usingFiles &&
+    !outline &&
+    !extra &&
+    !$("goal").value.trim() &&
+    !count.value &&
+    lang.value === "auto" &&
+    kind === "auto"
+  ) {
+    out.value = /^\s*\$spinshift(?:\s|$)/i.test(subject) ? subject : "$spinshift " + subject;
+    fitPrompt();
+    return;
+  }
   const parts = [];
   if (edit) {
     parts.push(
@@ -1043,6 +1123,14 @@ function update() {
       parts.push(tr("演示语言为" + label + "。", "Write the slides in " + label + "."));
     }
   }
+  if (usingFiles) {
+    const brief = tr(
+      "请根据附件创作，保留事实和出处。缺关键证据时请指出。",
+      "Use my attachments. Preserve facts and sources. Flag missing evidence.",
+    );
+    if (!subject.trim()) parts[1] = brief;
+    else parts.push(brief);
+  }
   const goal = $("goal").value.trim();
   if (goal)
     parts.push(tr("请围绕这个受众和目标来做。", "Keep this audience and goal in mind. ") + goal);
@@ -1064,19 +1152,20 @@ function update() {
           "Use a gentle turn and omit secondary loops.",
         ),
       );
-    parts.splice(
-      1,
-      0,
-      edit
-        ? tr(
-            "只在指定转场内让主体连续旋转换位，遵守原稿限制。",
-            "Keep the rotating carousel within the requested transitions and respect the original constraints.",
-          )
-        : tr(
-            "按内容选择主体，保留原比例。从封面到结尾，上一件旋出、下一件旋入同一主位，每次换位都让观众看懂一条新线索。以我的明确要求为准。",
-            "Use a continuous rotating carousel from cover to close. Preserve subject proportions. Each turn should bring a new clue into the same focal position. Respect my explicit constraints.",
-          ),
-    );
+    if (!edit || kind === "spin")
+      parts.splice(
+        1,
+        0,
+        edit
+          ? tr(
+              "只在指定转场内让主体连续旋转换位，遵守原稿限制。",
+              "Keep the rotating carousel within the requested transitions and respect the original constraints.",
+            )
+          : tr(
+              "从封面到结尾，用连续转盘逐次揭示新线索。",
+              "Use a rotating carousel from cover to close. Each turn should reveal something new.",
+            ),
+      );
   }
   if (outline)
     parts.push(
@@ -1086,7 +1175,10 @@ function update() {
       ),
     );
   out.value = parts.join("\n");
-  out.style.height = Math.min(190, Math.max(76, out.scrollHeight + 2)) + "px";
+  fitPrompt();
+}
+function fitPrompt() {
+  out.style.height = Math.min(190, Math.max(56, out.scrollHeight + 2)) + "px";
 }
 const media = [
   [
@@ -1113,8 +1205,8 @@ const edits = [
   [
     "局部转场",
     "One transition",
-    "只改进入第 2 页的转场，保留所有原文与数字的位置。",
-    "Only change the transition into slide 2. Preserve all text and number positions.",
+    "只把进入第 2 页的转场改为转盘，保留所有原文与数字的位置。",
+    "Only change the transition into slide 2 to a rotating carousel. Preserve all text and number positions.",
   ],
   [
     "减少动态",
@@ -1148,8 +1240,8 @@ function localize() {
   });
   $("installText").setAttribute("aria-label", tr("安装请求", "Installation request"));
   $("installText").value = tr(
-    "请检查当前仓库 skills/spinshift 里的技能。确认来源和内容后，安装到个人技能目录。如果已有同名版本，先在技能目录之外备份，保留我的自定义改动，避免重复安装。运行自检，告诉我版本、能否写入动效和还缺什么。不要修改演示文稿或全局 Python 环境。",
-    "Review the skill at skills/spinshift in this repository and install it for my user account once you have checked the source and contents. If it already exists, back it up outside skill directories, preserve my customizations and avoid duplicate installs. Run its self-check and report the version, native motion support and any missing requirements. Leave my decks and system Python untouched.",
+    "请检查当前仓库 skills/spinshift 里的技能。确认来源和内容后，安装到个人技能目录。如果已有同名版本，先在技能目录之外备份，保留我的自定义改动，避免重复安装。运行自检，告诉我版本和能否写入动效。若需要图像轮廓工具，优先复用现有环境。可选工具缺失时仍可用透明图或完整图片。不要修改演示文稿或全局 Python 环境。",
+    "Review the skill at skills/spinshift in this repository and install it for my user account once you have checked the source and contents. If it already exists, back it up outside skill directories, preserve my customizations and avoid duplicate installs. Run its self-check and report the version and native motion support. Reuse existing image tools when available. Transparent artwork and intact pictures work without the optional outline tools. Leave my decks and system Python untouched.",
   );
   $("installResult").textContent = "";
   $("testPrompt").textContent = tr(
@@ -1202,15 +1294,16 @@ function localize() {
     ],
   );
   const mm = tr(
-    [edit ? "指定范围连续转盘" : "连续转盘（默认）", "参考样片节奏", "轻柔转盘"],
+    [edit ? "按原稿和要求调整" : "连续转盘（默认）", "参考样片节奏", "轻柔转盘"],
     [
-      edit ? "Carousel in the selected range" : "Continuous carousel (default)",
+      edit ? "Follow the original and your request" : "Continuous carousel (default)",
       "Match the demo cadence",
       "Gentle carousel",
     ],
   );
   Array.from(lang.options).forEach((el, i) => (el.textContent = ll[i]));
   Array.from($("motion").options).forEach((el, i) => (el.textContent = mm[i]));
+  $("materialChoice").hidden = edit;
   $("lenLabel").hidden = edit;
   $("langLabel").hidden = edit;
   count.disabled = edit;
@@ -1235,6 +1328,7 @@ function switchMode(next) {
     style: $("style").value,
     goal: $("goal").value,
     plan: $("plan").checked,
+    materials: $("materials").checked,
     open: $("prefs").open,
   });
   edit = next;
@@ -1246,6 +1340,7 @@ function switchMode(next) {
   $("style").value = prev.style || "";
   $("goal").value = prev.goal || "";
   $("plan").checked = !!prev.plan;
+  $("materials").checked = !!prev.materials;
   $("prefs").open = !!prev.open;
   localize();
   topic.focus();
@@ -1260,7 +1355,13 @@ $("installToggle").addEventListener("click", () => {
   $("setup").hidden = !$("setup").hidden;
   $("installToggle").setAttribute("aria-expanded", String(!$("setup").hidden));
 });
-form.addEventListener("input", update);
+form.addEventListener("input", (event) => {
+  if (event?.target === $("followText")) {
+    $("afterCopy").textContent = "";
+    return;
+  }
+  update();
+});
 form.addEventListener("reset", (e) => {
   e.preventDefault();
   draft = "";
@@ -1270,6 +1371,8 @@ form.addEventListener("reset", (e) => {
   $("style").value = "";
   $("goal").value = "";
   $("plan").checked = false;
+  $("materials").checked = false;
+  $("followText").value = "";
   if (!edit) {
     count.value = "";
     lang.value = "auto";
@@ -1325,11 +1428,15 @@ const manual = () =>
   );
 $("installCopy").addEventListener("click", async () => {
   $("installResult").textContent = (await copy($("installText")))
-    ? tr("已复制。粘贴到 Codex 并发送。", "Copied. Paste into Codex and send.")
+    ? tr(
+        "已复制。发给 Codex 安装完成后，再用下方的检查请求。",
+        "Copied. Paste into Codex and send.",
+      )
     : manual();
 });
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const previous = $("next").hidden ? null : out.value;
   const missing = update();
   if (missing) {
     if (missing !== topic) $("prefs").open = true;
@@ -1345,14 +1452,46 @@ form.addEventListener("submit", async (e) => {
   }
   const message = out.value,
     copied = await copy(out);
-  if (message === out.value)
-    notice(
-      copied
-        ? tr("已复制。", "Copied. ") +
-            (edit ? nextStep() : tr("回到 Codex，粘贴并发送即可。", "Paste into Codex and send."))
-        : manual(),
-      copied,
-    );
+  if (message === out.value) {
+    if (previous === message) $("next").hidden = false;
+    else showNext();
+    notice(copied ? tr("已复制。", "Copied. ") + nextStep() : manual(), copied);
+  }
+});
+function showNext() {
+  const plan = $("plan").checked;
+  $("next").hidden = false;
+  $("nextTitle").textContent = plan
+    ? tr("看过方案后", "After you review the plan")
+    : tr("拿到作品后", "When your deck arrives");
+  $("nextGuide").textContent = plan
+    ? tr(
+        "先看讲述顺序和相邻两页如何换位。确认满意后，回到同一对话继续。",
+        "Check the story and one handoff. When you’re happy with the plan, continue in the same chat.",
+      )
+    : tr(
+        "打开 PPTX，进入放映并按右方向键。微调时，把下面的示例改成你要的页码和要求，发到原对话。",
+        "Open the PPTX in Slide Show and press the right arrow. Edit the example below with your slide number and change, then send it in the same chat.",
+      );
+  $("followText").value = plan
+    ? tr(
+        "按确认的方案继续，保留原要求和修改范围，交付可编辑的 PPTX。",
+        "Proceed with the approved plan. Keep my original scope and deliver an editable PPTX.",
+      )
+    : tr(
+        "只把第 1 页的标题调大一点，保留其他内容和动效，另存一份。",
+        "Make the title on slide 1 a little larger. Keep everything else intact and save a copy.",
+      );
+}
+$("follow").addEventListener("click", async () => {
+  if (!$("followText").value.trim()) {
+    $("followText").focus();
+    $("afterCopy").textContent = tr("请填写后续要求。", "Describe the next change first.");
+    return;
+  }
+  $("afterCopy").textContent = (await copy($("followText")))
+    ? tr("已复制，回到原对话发送。", "Copied. Send it in the same chat.")
+    : manual();
 });
 function showDemo(tab) {
   if (tab !== "guest") movie.pause();

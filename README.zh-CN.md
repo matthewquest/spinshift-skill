@@ -1,6 +1,6 @@
 # SpinShift
 
-[English](README.md) · [下载 ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) · [观看 26 秒演示](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
+[English](README.md) · [下载 ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.4/SpinShift-1.0.0-rc.4.zip) · [观看 26 秒演示](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
 
 **SpinShift 用一句话生成可编辑的连续转盘 PPT。** 上一件旋出，下一件旋入同一个主位。只需给出主题，Codex 会根据内容选择转盘主体、构图和节奏。
 
@@ -13,14 +13,22 @@
 
 *画面取自《Sushi by Sight》的 PowerPoint 放映。[查看静帧](skills/spinshift/assets/sushi.jpg) · [完整视频](skills/spinshift/assets/sushi.mp4)*
 
-**候选版 · 1.0.0-rc.3**　|　[许可证待定](#项目状态)
+**候选版 · 1.0.0-rc.4**　|　[许可证待定](#项目状态)
 
-## 第一次使用
+## 从下载到第一份作品
+
+1. **安装一次。** 下载上方的版本包并完整解压，打开 **START-HERE.html**，点“首次安装”。在 Codex 中打开同一文件夹，发送页面里的安装请求。也可直接用下方的 GitHub 安装方式，任选一种即可。
+2. **给个主题。** 在新对话发送 `$spinshift 欧洲蝴蝶识别`。想用自己的材料时，在 Codex 附上文件，写 `$spinshift 用附件给新同事做一份入门演示`。网页只帮你写请求，素材由你在 Codex 中提供。
+3. **放映和修改。** 打开生成的可编辑 PPTX，按放映模式观看。需要调整就在原对话说“只放慢进入第 4 页的换位，其他页保持不变，另存副本”。
+
+默认 10 页英文。主题、内容语言、篇幅和设计都可以改。单件实物可沿轮廓旋转，带文字的完整设计保留原比例。图像工具可用时支持自动识别干净背景上的主体。复杂照片适合保留场景或换用透明素材。
+
+## 直接从 GitHub 安装
 
 请在能制作和编辑 PowerPoint 的 Codex 环境中，把下面这句话发给 Codex。
 
 ```text
-请用 $skill-installer 安装 https://github.com/matthewquest/spinshift-skill/tree/main/skills/spinshift
+请用 $skill-installer 安装 https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.4/skills/spinshift
 ```
 
 安装后打开新对话。如果还识别不到技能，先重启 Codex。接下来只需要说清主题。
@@ -30,8 +38,6 @@ $spinshift 帮第一次去日本的游客看图点寿司。
 ```
 
 新建演示默认 **10 页英文**，含封面、独立章节标题页和有收束感的结尾。想改页数、语言或风格，直接写在同一句话里。你可以全程用中文沟通。
-
-**想先看效果？** [下载 ZIP](https://github.com/matthewquest/spinshift-skill/archive/refs/heads/main.zip) 并完整解压，双击 **START-HERE.html**。点“首次安装”可查看安装步骤，也可以播放演示、尝试示例并复制自己的请求。中英文引导页支持离线使用，输入的内容只在本地生成请求，由你决定发给 Codex 的内容。
 
 ## 想让观众看清什么？
 
@@ -49,7 +55,7 @@ $spinshift 帮第一次去日本的游客看图点寿司。
 
 ## 安装和放映
 
-- **检查环境**　发送 `$spinshift 检查安装和版本，暂不制作文件。` 随附动效工具需要 Python 3.9 以上和 `lxml`。Pillow 9.1 以上仅供可选的重叠检查使用。自检覆盖动效工具，制稿、图片生成和放映能力取决于当前环境。
+- **检查环境**　发送 `$spinshift 检查安装和版本，暂不制作文件。` 随附动效工具需要 Python 3.9 以上和 `lxml`。自动轮廓工具单独列在 `requirements-outlines.txt`，无此依赖也能使用连续转盘。自检覆盖动效工具，制稿、图片生成和放映能力取决于当前环境。
 - **查看动效**　用[支持平滑切换的 PowerPoint](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint) 打开文件，进入放映后按右方向键。部分播放器可能显示淡化，PDF 只能查看静态画面。也可以直接要求减少动态。
 - **修改现有演示**　请提供可编辑、无宏的 `.pptx` 副本。默认保留原来的语言、页数和指定范围之外的内容。页码按文件顺序计算，包含隐藏页。
 - **更新与卸载**　先找到已安装的 `spinshift` 文件夹。更新前把自定义内容备份到技能目录之外，卸载时只移出这个文件夹。也可参阅 [Codex 技能文档](https://learn.chatgpt.com/docs/build-skills)。

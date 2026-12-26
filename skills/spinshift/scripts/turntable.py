@@ -11,6 +11,7 @@ from pathlib import Path
 
 import carousel
 import motion as m
+import outline
 import placement
 
 PROFILE = Path(__file__).resolve().parents[1] / "references" / "handoff.json"
@@ -50,7 +51,9 @@ def purposes(cfg, count):
     return len(notes)
 
 
-def plan(cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None, gap=None):
+def plan(
+    cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None, gap=None, isolate=None
+):
     cast = subjects(cfg)
     sample = json.loads(PROFILE.read_text(encoding="utf-8"))
     x, y, side = map(m.scalar, focus)
@@ -68,6 +71,7 @@ def plan(cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None
         canvas = actual
         if sizes is None:
             sizes = measured
+    outlines = outline.prepare(deck, cast, isolate) if isolate else {}
     if sizes is None and any(v is not None for v in (canvas, lane, gap)):
         raise ValueError("Use --deck or provide sizes before fitting a layout")
     if sizes is not None:
@@ -76,11 +80,15 @@ def plan(cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None
             "supply one [width, height] per subject",
         )
         sizes = [placement.dimensions(q) for q in sizes]
-        stations = placement.arrange(sizes, canvas or [1280, 720], focus, sample, mirror, lane, gap)
+        profiles = [outlines.get(str(i), {}).get(n) for i, n in enumerate(cast, 1)]
+        stations = placement.arrange(
+            sizes, canvas or [1280, 720], focus, sample, mirror, lane, gap, profiles
+        )
 
     def place(slot, index):
         if sizes is not None:
-            return placement.frame(*stations[slot], sizes[index])
+            cx, cy, length, angle = stations[slot]
+            return placement.frame(cx, cy, length * stations["scales"][index], angle, sizes[index])
         u, v, size, angle = sample[slot]
         width = size * k
         return {
@@ -106,6 +114,8 @@ def plan(cfg, focus, mirror=False, ms=None, *, deck=None, canvas=None, lane=None
             )
         if i + 1 < len(cast):
             poses[cast[i + 1]] = place("entry", i + 1)
+        if outlines.get(str(i + 1)):
+            row["outlines"] = outlines[str(i + 1)]
         result[str(i + 1)] = row
     return result
 
@@ -137,6 +147,7 @@ def verify(z, cfg, slides):
     info, _ = m.run(z, {})
     m.check_playback(z, info, visible=slides)
     directions = {}
+    pictures = {}
     for i, name in enumerate(cast):
         page = m.read(z, files[i])
         for index in range(max(0, i - 1), min(slides, i + 2)):
@@ -158,10 +169,27 @@ def verify(z, cfg, slides):
                     math.isclose(bw / bh, aw / ah, rel_tol=0.003),
                     f"slide {i + 1}: inconsistent aspect ratio for {n}",
                 )
+            if m.kind(ref) == "pic":
+                stamp = outline.fingerprint(z, files[i], ref)
+                m.require(
+                    pictures.setdefault(index, stamp) == stamp,
+                    f"slide {i + 1}: picture or crop differs for {n}. Synchronize the copies",
+                )
             m.require(
                 placement.gap((x, y, bw, bh, math.radians(angle)), (w / 2, h / 2, w, h, 0)) < 0,
                 f"off-stage subject {n}",
             )
+            if n != name:
+                # Reject effectively invisible swaps. This is a floor, not an art direction.
+                r = math.radians(angle)
+                rx = (abs(math.cos(r)) * bw + abs(math.sin(r)) * bh) / 2
+                ry = (abs(math.sin(r)) * bw + abs(math.cos(r)) * bh) / 2
+                margin = min(min(w, h) * 0.012, min(rx, ry) * 0.12)
+                m.require(
+                    max(bw, bh) >= 0.08 * max(aw, ah)
+                    and min(x + rx, w - x + rx, y + ry, h - y + ry) >= margin,
+                    f"slide {i + 1}: expose a recognizable preview of {n}",
+                )
             if n == name:
                 m.require(
                     0 <= x <= w and 0 <= y <= h and max(bw, bh) >= min(w, h) * 0.12,
@@ -221,6 +249,12 @@ if __name__ == "__main__":
     layout.add_argument(
         "--deck", type=Path, help="read focal subjects and slide size from the base PPTX"
     )
+    layout.add_argument(
+        "--isolate",
+        nargs="+",
+        metavar="NAME",
+        help="native outline for selected isolated picture names or all subjects. Requires --deck",
+    )
     layout.add_argument("--canvas", type=float, nargs=2, metavar=("WIDTH", "HEIGHT"))
     layout.add_argument(
         "--lane",
@@ -248,6 +282,7 @@ if __name__ == "__main__":
                 canvas=args.canvas,
                 lane=args.lane,
                 gap=args.gap,
+                isolate=args.isolate,
             )
             if args.action == "plan"
             else deliver(args.deck, cfg, args.slides, args.out)

@@ -386,7 +386,7 @@ def group(page, name, refs, write):
 def patch(page, spec, write):
     keys(
         spec,
-        "rename groups poses transition loops replace_transition replace_timing expect stationary",
+        "rename groups poses transition loops replace_transition replace_timing expect stationary outlines",
     )
     rename = spec.get("rename", {})
     if write:
@@ -537,6 +537,10 @@ def run(z, plan, write=False, detail=False):
             spec = plan.get(str(i), {})
             if spec:
                 patch(page, spec, write)
+                if spec.get("outlines"):
+                    import outline
+
+                    outline.apply(z, f, page, spec["outlines"], write)
                 if write:
                     changed[f] = X.tostring(
                         page, encoding="UTF-8", xml_declaration=True, standalone=True

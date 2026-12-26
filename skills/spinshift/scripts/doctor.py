@@ -16,6 +16,7 @@ def probe():
         "SKILL.md",
         "agents/openai.yaml",
         "requirements.txt",
+        "requirements-outlines.txt",
         "assets/start.html",
         "assets/sushi.mp4",
         "assets/sushi.jpg",
@@ -23,11 +24,12 @@ def probe():
         "scripts/carousel.py",
         "scripts/turntable.py",
         "scripts/placement.py",
+        "scripts/outline.py",
         "references/handoff.json",
         "scripts/sweep.py",
         *(
             "references/" + n + ".md"
-            for n in ("movement", "rotation", "review", "native", "source")
+            for n in ("movement", "rotation", "review", "native", "source", "story-design")
         ),
     ]
     missing = [s for s in needed if not (root / s).is_file()]
@@ -36,6 +38,7 @@ def probe():
         "missing_files": missing,
         "native_write": False,
         "optional_overlap_check": False,
+        "optional_picture_outlines": False,
         "scope": "Local motion helpers only. Deck authoring, image tools and PowerPoint playback are separate.",
     }
     if not missing:
@@ -61,6 +64,20 @@ def probe():
         out["optional_overlap_check"] = True
     except (ImportError, OSError):
         out["optional_note"] = "Pillow 9.1+ unavailable. Check overlaps in rendered frames."
+    if out["optional_overlap_check"]:
+        try:
+            import cv2
+            import numpy as np
+
+            out["optional_picture_outlines"] = bool(
+                cv2.convexHull(np.array([[0, 0], [0, 1], [1, 0]], dtype="float32")).size
+            )
+        except (ImportError, OSError, AttributeError):
+            pass
+    if not out["optional_picture_outlines"]:
+        out["outline_note"] = (
+            "Use transparent artwork or intact frames. For automatic outlines add Pillow and opencv-python-headless in an isolated environment."
+        )
     try:
         from lxml import etree
 

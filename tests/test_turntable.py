@@ -280,3 +280,61 @@ class TestTurntable(unittest.TestCase):
                 self.assertLessEqual(
                     abs(y + h / 2 - (0 if self.names.index(name) < i else 1280)), 0.701 * radius
                 )
+
+    def test_preview_balanced_with_main_subject(self):
+        self.configure(sizes=[[4, 3], [3, 4], [16, 9], [1, 1], [9, 16]] * 2)
+        self.plan = self.command(
+            "plan", self.sequence, "--focus", "326", "360", "580", "--lane", "0", "648"
+        )
+        poses = self.plan["2"]["poses"]
+        main = max(poses[self.names[1]]["box"][2:])
+        self.assertGreater(main, 400)
+        for name in (self.names[0], self.names[2]):
+            self.assertGreater(max(poses[name]["box"][2:]), 0.32 * main)
+            self.assertGreater(abs(poses[name]["angle"]), 50)
+        self.build()
+        self.assertEqual(self.deliver()["handoffs"], 9)
+
+    def test_release_blocks_token_preview(self):
+        self.plan["1"]["poses"][self.names[1]]["box"] = [120, 560, 7, 7]
+        self.build()
+        self.deliver(error="recognizable preview")
+
+    def test_isolation_is_explicit(self):
+        self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "310",
+            "360",
+            "540",
+            "--isolate",
+            "all",
+            error="requires --deck",
+        )
+        self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "310",
+            "360",
+            "540",
+            "--deck",
+            self.source,
+            "--isolate",
+            "!!unknown",
+            error="specific subject",
+        )
+        self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "310",
+            "360",
+            "540",
+            "--deck",
+            self.source,
+            "--isolate",
+            "all",
+            error="standalone picture",
+        )

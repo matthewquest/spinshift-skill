@@ -114,11 +114,70 @@ function ok(n, value) {
   await click("ex2");
   await submit();
   ok("Public skill command", clipboard.includes("$spinshift"));
+  ok("One-word topic", clipboard === "$spinshift Moon phases");
   ok(
-    "One-word topic",
-    clipboard.endsWith("Moon phases") &&
-      clipboard.includes("rotating carousel") &&
-      clipboard.includes("cover to close"),
+    "Accessible next action",
+    !E.next.hidden && E.followText.value.includes("slide 1"),
+  );
+  await click("follow");
+  ok(
+    "Scoped revision",
+    clipboard.includes("save a copy") && topic.value === "Moon phases",
+  );
+  E.followText.value = "Only edit slide 4.";
+  form.events.input({ target: E.followText });
+  await click("follow");
+  ok(
+    "Customize the next change",
+    clipboard === "Only edit slide 4." && !E.next.hidden,
+  );
+  await submit();
+  ok(
+    "Copying twice preserves revision draft",
+    E.followText.value === "Only edit slide 4.",
+  );
+  topic.value = "$spinshift Marine shells";
+  await submit();
+  ok(
+    "One invocation even when pasted",
+    clipboard === "$spinshift Marine shells",
+  );
+  topic.value = "";
+  E.materials.checked = true;
+  await submit();
+  ok(
+    "An attachment alone starts a new deck",
+    clipboard.includes("attachments") &&
+      status.textContent.includes("Attach") &&
+      !topic.required,
+  );
+  await click("editDeck");
+  ok(
+    "Editor never silently creates from attachment",
+    !E.materials.checked && E.materialChoice.hidden && !out.value,
+  );
+  topic.value = "Correct the spelling on slide 4 only.";
+  await submit();
+  ok(
+    "No unsolicited animation on a text edit",
+    !clipboard.includes("carousel") && clipboard.includes("slide 4 only"),
+  );
+  await click("newDeck");
+  ok(
+    "Material preference survives mode switches",
+    E.materials.checked && !E.materialChoice.hidden,
+  );
+  plan.checked = true;
+  await submit();
+  ok(
+    "Plan-first handoff",
+    E.followText.value.includes("approved plan") &&
+      clipboard.includes("approval"),
+  );
+  form.events.reset({ preventDefault() {} });
+  ok(
+    "Clear private draft and next step",
+    !E.materials.checked && !out.value && E.next.hidden,
   );
   const draft = "A comparison of <i>local</i> figures.\nQ1,Q2\n128,99";
   topic.value = draft;
@@ -188,7 +247,7 @@ function ok(n, value) {
     "Existing deck isolation",
     clipboard.includes("slide 2") &&
       clipboard.includes("editable copy") &&
-      clipboard.includes("within the requested transitions") &&
+      clipboard.includes("rotating carousel") &&
       !/Chinese|Students|cover to close|approval|6 slides/.test(clipboard),
   );
   await click("lang");
@@ -242,10 +301,7 @@ function ok(n, value) {
   await click("newDeck");
   topic.value = "月相";
   await submit();
-  ok(
-    "中文默认转盘",
-    clipboard.includes("旋入同一主位") && clipboard.endsWith("月相"),
-  );
+  ok("中文默认转盘", clipboard === "$spinshift 月相");
   const str = "我只需要 3 页中文，保留原始数据，不旋转。";
   await click("newDeck");
   topic.value = str;
