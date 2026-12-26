@@ -9,6 +9,8 @@ import unittest
 from pathlib import Path
 from zipfile import ZipFile
 
+from lxml import etree as ET
+
 from test_motion import SCRIPTS, A, P, R, shape
 
 
@@ -294,10 +296,188 @@ class TestTurntable(unittest.TestCase):
                 if abs(angle) < 0.1:
                     self.assertGreaterEqual(x - radius, 0)
 
+    def rewrite(self, path, transform):
+        with ZipFile(path) as z:
+            data = {part: z.read(part) for part in z.namelist()}
+        transform(data)
+        with ZipFile(path, "w") as z:
+            for part, value in data.items():
+                z.writestr(part, value)
+
+    def edit_edge(self, slide, subject, change):
+        def mutate(parts):
+            part = f"ppt/slides/slide{slide}.xml"
+            page = ET.fromstring(parts[part])
+            node = page.find(f".//{{{P}}}cNvPr[@name='{self.names[subject]}']")
+            self.assertIsNotNone(node)
+            change(page, node.getparent().getparent())
+            parts[part] = ET.tostring(page)
+
+        self.rewrite(self.scene, mutate)
+
+    def focus_only(self, parts):
+        # Every original slide uses the same local relationship ID for a different image.
+        for i, name in enumerate(self.names, 1):
+            part = f"ppt/slides/slide{i}.xml"
+            page = ET.fromstring(parts[part])
+            tree = page.find(f".//{{{P}}}spTree")
+            tree.clear()
+            pic = ET.SubElement(tree, f"{{{P}}}pic")
+            nv = ET.SubElement(pic, f"{{{P}}}nvPicPr")
+            ET.SubElement(nv, f"{{{P}}}cNvPr", id="2", name=name)
+            fill = ET.SubElement(pic, f"{{{P}}}blipFill")
+            ET.SubElement(fill, f"{{{A}}}blip").set(f"{{{R}}}embed", "rId1")
+            sp = ET.SubElement(pic, f"{{{P}}}spPr")
+            xf = ET.SubElement(sp, f"{{{A}}}xfrm")
+            ET.SubElement(xf, f"{{{A}}}off", x="0", y="0")
+            ET.SubElement(xf, f"{{{A}}}ext", cx="19050", cy="9525")
+            parts[part] = ET.tostring(page)
+            parts[f"ppt/slides/_rels/slide{i}.xml.rels"] = (
+                f'<Relationships><Relationship Id="rId1" Type="{R}/image" '
+                f'Target="../media/{i}.svg"/></Relationships>'
+            )
+            parts[f"ppt/media/{i}.svg"] = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50">'
+                f'<circle cx="{i * 5}" cy="20" r="5"/></svg>'
+            )
+
+    def test_auto_stage_from_one_picture_per_slide(self):
+        self.rewrite(self.source, self.focus_only)
+        self.plan = self.command(
+            "plan", self.sequence, "--deck", self.source, "--focus", "350", "355", "500"
+        )
+        self.build()
+        report = self.deliver()
+        self.assertEqual((report["continuous_handoffs"], report["edge_moves"]), (9, 16))
+        with ZipFile(self.scene) as z:
+            self.assertEqual(
+                len([n for n in z.namelist() if n.startswith("ppt/media/")]), 10
+            )
+            previous = set()
+            for i in range(10):
+                page = ET.fromstring(z.read(f"ppt/slides/slide{i + 1}.xml"))
+                groups = page.findall(f".//{{{P}}}spTree/{{{P}}}grpSp")
+                names = {g.find(f".//{{{P}}}cNvPr").get("name") for g in groups}
+                self.assertEqual(names, set(self.names[max(0, i - 2) : i + 3]))
+                if i:
+                    self.assertEqual(len(previous & names), 3 if i in (1, 9) else 4)
+                previous = names
+
+    def test_missing_incoming_edge_blocks_delivery_and_partial_edit(self):
+        self.build()
+        self.edit_edge(3, 4, lambda page, g: g.getparent().remove(g))
+        self.deliver(error="missing continuous Morph pair")
+        self.configure(start=3, subjects=self.names[2:4])
+        self.command(
+            self.scene,
+            self.sequence,
+            "--require-orbit",
+            script="carousel.py",
+            error="missing continuous Morph pair",
+        )
+
+    def test_missing_outgoing_edge_blocks_delivery(self):
+        self.build()
+        self.edit_edge(10, 7, lambda page, g: g.getparent().remove(g))
+        self.deliver(error="missing continuous Morph pair")
+
+    def test_edge_must_move_with_wheel(self):
+        self.build()
+
+        def lag(page, group):
+            xf = group.find(f"{{{P}}}grpSpPr/{{{A}}}xfrm")
+            xf.set("rot", str(int(xf.get("rot")) + 120000))
+
+        self.edit_edge(1, 2, lag)
+        self.deliver(error="unequal wheel step")
+
+    def test_outer_copy_cannot_dissolve(self):
+        self.rewrite(self.source, self.focus_only)
+        self.build()
+
+        def fade(page, group):
+            ET.SubElement(
+                group.find(f".//{{{A}}}blip"), f"{{{A}}}alphaModFix", amt="30000"
+            )
+
+        self.edit_edge(5, 6, fade)
+        self.deliver(error="artwork or opacity changed")
+
+    def test_reject_independent_exit_effect_on_nested_artwork(self):
+        self.build()
+
+        def animate(page, group):
+            child = group.findall(f".//{{{P}}}cNvPr")[-1]
+            timing = ET.SubElement(page, f"{{{P}}}timing")
+            target = ET.SubElement(
+                timing, f"{{{P}}}animEffect", transition="out", filter="fade"
+            )
+            ET.SubElement(target, f"{{{P}}}spTgt", spid=child.get("id"))
+
+        self.edit_edge(6, 3, animate)
+        self.deliver(error="separately animated artwork")
+
+    def test_group_may_not_swap_artwork_at_frame_edge(self):
+        self.rewrite(self.source, self.focus_only)
+        self.build()
+
+        def swap(page, group):
+            group.find(f".//{{{A}}}blip").set(f"{{{R}}}embed", "rId1")
+
+        self.edit_edge(5, 2, swap)
+        self.deliver(error="artwork or opacity changed")
+
+    def test_portrait_mixed_shapes_really_cross_the_canvas(self):
+        # Axis-aligned bounds alone miss thin objects projected past a corner.
+        def portrait(parts):
+            page = ET.fromstring(parts["ppt/presentation.xml"])
+            size = page.find(f"{{{P}}}sldSz")
+            size.set("cx", str(720 * 9525))
+            size.set("cy", str(1280 * 9525))
+            parts["ppt/presentation.xml"] = ET.tostring(page)
+
+        self.rewrite(self.source, portrait)
+        self.configure(sizes=[[1, 12], [3, 2], [1, 1], [3, 4], [6, 1]] * 2)
+        self.plan = self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "360",
+            "590",
+            "620",
+            "--canvas",
+            "720",
+            "1280",
+        )
+        self.build()
+        self.assertEqual(self.deliver()["edge_moves"], 16)
+
+    def test_equal_step_is_not_enough_if_outer_stops_remain_visible(self):
+        for i, row in enumerate(self.plan.values()):
+            row["orbit"]["pivot"] = [-50, 355]
+            row["orbit"]["diameter"] = 1400
+            for name, pose in {**row["poses"], **row["orbit"]["edges"]}.items():
+                angle = 55 * (self.names.index(name) - i)
+                a = math.radians(angle)
+                # Only the incoming third object protrudes at its outer stop.
+                half = 260 if name == self.names[2] else 96
+                pose.update(
+                    angle=angle,
+                    box=[
+                        -50 + 400 * math.cos(a) - half,
+                        355 + 400 * math.sin(a) - half,
+                        2 * half,
+                        2 * half,
+                    ],
+                )
+        self.build()
+        self.deliver(error="next subject already on canvas")
+
     def test_endpoint_rotation_without_a_pivot_fails(self):
         # Attractive stops on a circle still interpolate along chords without the native group.
         for row in self.plan.values():
             del row["orbit"]
+            row.pop("expect", None)  # emulate a legacy file without edge copies
         self.build()
         self.deliver(error="missing native circular orbit")
 

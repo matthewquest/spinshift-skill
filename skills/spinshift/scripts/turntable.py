@@ -31,8 +31,8 @@ def subjects(cfg):
             "use stable !! subject names",
         )
         m.require(
-            name not in cast[max(0, index - 2) : index],
-            "give adjacent, waiting and exiting subjects distinct identities",
+            name not in cast[max(0, index - 5) : index],
+            "give each nearby appearance a distinct !! name, even for repeated artwork",
         )
     return cast
 
@@ -117,14 +117,37 @@ def plan(
             poses[cast[i - 1]] = place("exit", i - 1)
             row.update(
                 transition={"type": "morph", "ms": duration},
-                expect=[cast[i - 1], name],
                 stationary=cfg.get("stationary", []),
             )
         if i + 1 < len(cast):
             poses[cast[i + 1]] = place("entry", i + 1)
-        if outlines.get(str(i + 1)):
-            row["outlines"] = outlines[str(i + 1)]
-        row["orbit"] = {"pivot": pivot, "diameter": diameter, "subjects": list(poses)}
+        # A visible preview also needs a matching, fully off-canvas stop.
+        # Keep edge poses separate so callers can still inspect the reading layout.
+        edges, sources = {}, {}
+        masks = outlines.get(str(i + 1), {}).copy()
+        for j in range(max(0, i - 2), min(len(cast), i + 3)):
+            key = cast[j]
+            if j != i:
+                sources[key] = j + 1
+            if abs(j - i) == 2:
+                angle = (j - i) * stations["entry"][3]
+                px, py = placement.position(pivot, (x, y), angle)
+                length = stations["focus"][2] * stations["scales"][j]
+                edges[key] = placement.frame(px, py, length, angle, sizes[j])
+            mask = outlines.get(str(j + 1), {}).get(key)
+            if mask:
+                masks[key] = mask
+        if masks:
+            row["outlines"] = masks
+        row["orbit"] = {
+            "pivot": pivot,
+            "diameter": diameter,
+            "subjects": [*poses, *edges],
+            "edges": edges,
+            "sources": sources,
+        }
+        if i:
+            row["expect"] = cast[max(0, i - 2) : i + 2]
         result[str(i + 1)] = row
     return result
 
@@ -240,6 +263,8 @@ def verify(z, cfg, slides):
     radius = orbit.verify_span(z, files, cast)
     return {
         "circular_handoffs": slides - 1,
+        "continuous_handoffs": slides - 1,
+        "edge_moves": 2 * (slides - 2),
         "radius_px": round(radius, 2),
         "slides": slides,
         "handoffs": len(audit["pairs"]),

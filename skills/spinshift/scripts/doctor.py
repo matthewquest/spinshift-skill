@@ -21,6 +21,7 @@ RUNTIME_FILES = [
     "scripts/turntable.py",
     "scripts/placement.py",
     "scripts/orbit.py",
+    "scripts/continuity.py",
     "scripts/outline.py",
     "references/handoff.json",
     "scripts/sweep.py",

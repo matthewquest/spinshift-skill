@@ -2,7 +2,7 @@
 name: spinshift
 description: Create editable PowerPoint decks with a continuous rotating carousel. Use for SpinShift, turntable slides, rotating object handoffs, or help and revisions to these presentations. Accept a topic, notes, files or a follow-up in the same conversation. 适用于 SpinShift、转盘式 PPT、主体逐页旋转换位、相关用法与改稿，支持非圆形素材。
 metadata:
-  version: "1.0.0-rc.6"
+  version: "1.0.0-rc.7"
 ---
 
 # SpinShift · 转盘 PPT
@@ -28,7 +28,10 @@ Respond in the user's language. Default to 10 English slides for a new deck. Pre
 
 ## 核心交付标准 · P0
 
-**Each subject must travel on a circular arc about a shared fixed pivot, from below into focus and on toward the upper corner. A straight slide plus self-rotation fails. A missing carousel is a release blocker.** 用户只说主题、只上传材料或直接调用本技能，就已选择转盘。默认完整稿从封面到结尾逐页换位，含独立章题。10 页要有 9 次可见交接。选题、设计、构建、交付全部遵守这一约定。
+**P0 · 完整转盘，连续进出。** 使用本技能制作整套演示时，从封面、章题到结尾，每一次翻页都要像同一个实物转盘向前转了一格。10 页应有 9 次可见交接，其他篇幅按实际页数减一。无需用户另行指定。
+
+- 在中段同时追踪四件物品。最上方的一件继续转到画外，原主角转向上缘，下缘候场的物件转入主位，更后一件从画外转到下缘。首尾只用实际存在的物件，无需虚构内容、补过渡页或增加点击。只允许在完全离开画面后撤去物件。
+- 同一次换页，所有物件共用固定轴心、半径、转向和角位移。每件的图像、裁切、尺寸和可见度保持不变。出入由画框自然遮挡。缺少任一接续、淡入淡出、斜移加自转、停在边缘消失或整盘不同步，都必须修复后再交付。
 
 - 先理解材料，确定谁要看懂什么，再决定由什么主体承担转动、哪个细节能看出它在自转。在内部用一句话说出“上一件如何让位，哪一件转进来，为什么此刻看它”。内容决定载体、镜头位置、路径尺度、速度和视觉风格。保持核心动作，禁止为凑数编造事实或制造无关的圆盘装饰。
 - 材料抽象时，寻找与讲解有关的实体、可转部件或承载内容的观察面。比如讲字谜，可以让不同排字轮轮流转入主位，词义与答案留在稳定的阅读区。讲对比数据时可轮换代表不同观察对象的实物，保持数据坐标及必要证据静止。仅靠字母重排、焦点移动、背景转圈、淡化或平移均不合格。
@@ -53,7 +56,7 @@ Respond in the user's language. Default to 10 English slides for a new deck. Pre
 
 ## 让转盘解释内容
 
-1. 先读[旋转换位](references/rotation.md)和[实测参考](references/source.md)。先在故事发生转折的两页上试做。围绕主位布置候场和退场，前后页各保留新旧两件主体，分别用同一个 !! 名称和同一份素材追踪每一件。以同一固定轴心带动两件一起公转。默认下方偏左候场，沿圆弧转入主位，再沿弧向左上转出。右侧布局可整体镜像。候场和退场在主位同侧，角度由素材与边界决定。禁止斜线进出、只自转、换图或只将三个停靠点摆成弧形。
+1. 先读[旋转换位](references/rotation.md)和[实测参考](references/source.md)。用故事转折处的一次换位试验，同时保留两端的进出物件。沿圆弧从下方转入主位，再向左上方转出。右侧构图可以整体镜像。每次出现用独立的 `!!` 名称，同一次出现跨页保持身份。按素材、画幅和阅读区选择轴心、角度与大小。
 2. **根据轮廓适配。** 保留原始比例、直角、留空和文字方向。长方形以整件入场，落位后可正读。异形物件按有效轮廓选择旋转中心。优先用 `plan --deck` 测量底稿主体或用 `sizes` 指定真实比例，保留阅读区域。用[非圆形适配](references/rotation.md#非圆形适配)处理长边扫过、角点相撞和图文交叉。不得强裁成圆形。
    - 不规则物件优先使用真实透明图。单个物件在干净底色上时，若去掉背景不损害证据，按[图片轮廓](references/rotation.md#图片轮廓)用 `plan --deck … --isolate` 自动裁剪。由你选图，用户不需要标点。保留海报、文字、刻度、边框和用户要求的环境。不能可靠提取时保留完整画面或改选可信素材，继续让主体旋转换位。
    - 同时设计主位与候场。看第一帧能否辨认下一件的一部分、停稳后是否保留尾端等细节。只剩一线或关键部位被切断就调整图文占位并重算。先检查最难的一对，再扩展到全稿。
@@ -74,7 +77,7 @@ Respond in the user's language. Default to 10 English slides for a new deck. Pre
 
 ## 制作与交付
 
-- 在工作目录制备可编辑底稿。按[原生写入](references/native.md)处理对象，生成与讲述顺序对应的 sequence.json，包含 subjects 和每次交接的 purposes。用 scripts/turntable.py 的 plan 子命令可由实测参数生成第一版姿态。保留每页计划的 `orbit` 和 `poses`，交给 `scripts/motion.py apply` 写入原生旋转组。主体组内的图片和边界全程不变，只有外组绕轴转动。别把姿态端点直接写回普通图片。检查运动中段的真实轨迹、画面裁切和重影。仅检查端点不能验收。
+- 在工作目录制备可编辑底稿。按[原生写入](references/native.md)处理对象，生成与讲述顺序对应的 sequence.json，包含 subjects 和每次交接的 purposes。用 scripts/turntable.py 的 plan 子命令可由实测参数生成第一版姿态。底稿每页只需提供本页主角。保留每页计划的 `orbit`（含 `sources`、`edges`）和 `poses`，交给 `scripts/motion.py apply` 写入原生旋转组。主体组内的图片和边界全程不变，只有外组绕轴转动。别把姿态端点直接写回普通图片。检查运动中段的真实轨迹、画面裁切和重影。仅检查端点不能验收。
 - 对新建整套稿，先按[放映验收](references/review.md)检查内容、真实换位、阅读和遮挡。**交付前必须执行** `python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides N --out final.pptx`。用目标总页数替换 N。实际交付通过的文件。范围缺页、漏转、静态换图等任一项失败都按 P0 修复重跑，不得改小 N、放宽范围或绕过检查。局部编辑按[指定范围核对](references/rotation.md#指定范围核对)执行。
 - 若无法运行检查器或无法看清实际转动，说明验证缺口，只提供明确标记的待验证预览。结构通过不能取代画面验收。没有连续旋转换位不得宣称成功。
 

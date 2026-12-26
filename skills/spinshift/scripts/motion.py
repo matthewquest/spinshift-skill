@@ -385,7 +385,7 @@ def group(page, name, refs, write):
     tree.insert(idx, g)
 
 
-def patch(page, spec, write):
+def name_objects(page, spec, write):
     keys(
         spec,
         "rename groups poses transition loops replace_transition replace_timing expect stationary outlines orbit",
@@ -404,7 +404,11 @@ def patch(page, spec, write):
         )
     for name, refs in spec.get("groups", {}).items():
         group(page, name, refs, write)
-    for name, d in spec.get("poses", {}).items():
+
+
+def patch(page, spec, write):
+    poses = {**spec.get("poses", {}), **spec.get("orbit", {}).get("edges", {})}
+    for name, d in poses.items():
         if write or name not in spec.get("orbit", {}).get("subjects", []):
             props(resolve(page, name), d, write)
     if "transition" in spec:
@@ -539,11 +543,17 @@ def run(z, plan, write=False, detail=False):
         try:
             spec = plan.get(str(i), {})
             if spec:
+                name_objects(page, spec, write)
+                media = z
+                if write and spec.get("orbit", {}).get("sources"):
+                    import continuity
+
+                    media = continuity.stage(z, files, plan, page, i, changed)
                 patch(page, spec, write)
                 if spec.get("outlines"):
                     import outline
 
-                    outline.apply(z, f, page, spec["outlines"], write)
+                    outline.apply(media, f, page, spec["outlines"], write)
                 if "orbit" in spec:
                     import orbit
 
@@ -697,6 +707,8 @@ def main():
                         else:
                             with z.open(item) as source, out.open(entry, "w") as target:
                                 shutil.copyfileobj(source, target, 1024 * 1024)
+                    for name in sorted(set(changes) - set(z.namelist())):
+                        out.writestr(name, changes[name])
                 with zipfile.ZipFile(temp) as out:
                     require(out.testzip() is None, "archive checksum mismatch")
                     report, _ = run(out, plan)

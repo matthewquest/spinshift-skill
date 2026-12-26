@@ -68,15 +68,11 @@ def gap(a, b):
 
 def circle(x, y, height, offset, bend, sign):
     """Put the two previews on the same side. Angle zero is the reading pose."""
-    cy = height / 2
-    b = cy + offset
-    dx = b * math.tan(math.radians(bend) / 2)
-    r = (dx * dx + b * b - (y - cy) ** 2) / (2 * dx)
-    cx = x - sign * r
-    theta = math.atan2(y - cy, r)
-    tip = math.atan2(b, r - dx)
-    angles = [sign * math.degrees(a - theta) for a in (tip, -tip)]
-    return (cx, cy), x - sign * dx, angles
+    # A horizontal arm gives both previews the same angular pitch even when
+    # the designer locates the reading position above or below the midline.
+    r = (height / 2 + offset) / math.sin(math.radians(bend))
+    pivot = (x - sign * r, y)
+    return pivot, position(pivot, (x, y), bend)[0], (sign * bend, -sign * bend)
 
 
 def position(pivot, focus, degrees):
@@ -121,7 +117,7 @@ def preview_limit(sizes, angles):
     )
 
 
-def fit_outlines(sizes, profiles, padding, lane):
+def fit_outlines(sizes, profiles, padding, lane, height):
     """Project measured silhouettes on a separating axis through the whole handoff.
 
     Sample the actual rotating radii of both objects. Bound the projected
@@ -192,12 +188,12 @@ def fit_outlines(sizes, profiles, padding, lane):
             ):
                 return None
         for hull, scale in zip(hulls, scales):
-            for center, angle, edge in ((iy, ra, iy + oy), (oy, rb, 0)):
+            for center, angle, edge in ((iy, ra, height), (oy, rb, 0)):
                 r = math.radians(angle)
                 vertical = hull @ [math.sin(r), math.cos(r)] * small * scale
                 visible = (
                     edge - center - vertical.min()
-                    if center > edge
+                    if edge == height
                     else center + vertical.max() - edge
                 )
                 if visible < 0.18 * np.ptp(vertical):
@@ -205,6 +201,28 @@ def fit_outlines(sizes, profiles, padding, lane):
         return scales.tolist()
 
     return fit
+
+
+def edges_clear(stations, factors, sizes, width, height):
+    """Check rotated corners at both the visible and fully hidden stops."""
+    screen = (width / 2, height / 2, width, height, 0)
+    focus = stations["focus"]
+    for slot in ("entry", "exit"):
+        delta = 1 if slot == "entry" else -1
+        for step in (1, 2):
+            angle = step * stations[slot][3]
+            center = position(stations["pivot"], focus, angle)
+            for j, (w, h) in enumerate(sizes):
+                if not 0 <= j - delta * step < len(sizes):
+                    continue  # this subject never reaches this stop
+                scale = focus[2] * factors[j] / max(w, h)
+                box = (*center, w * scale, h * scale, math.radians(angle))
+                separation = gap(box, screen)
+                if step == 1 and separation >= -min(width, height) * 0.012:
+                    return False
+                if step == 2 and separation <= 0.01:
+                    return False
+    return True
 
 
 def arrange(
@@ -238,7 +256,7 @@ def arrange(
     # Score the entire handoff. A slightly smaller main object can leave
     # substantially more of its successor visible without reducing the turn.
     fit = (
-        fit_outlines(sizes, profiles, padding, lane)
+        fit_outlines(sizes, profiles, padding, lane, height)
         if profiles and any(profiles)
         else None
     )
@@ -277,22 +295,18 @@ def arrange(
         if best_score >= score:
             break
         length = limit * shrink
-        offset = length * peek
-        for attempt in range(3):
-            pivot, sx, (r_in, r_out) = circle(x, y, height, offset, turn, sign)
-            safe = min(offset, length * preview_limit(sizes, (r_in, r_out)))
-            if safe >= offset - 1e-6:
-                break
-            offset = safe
-        if min(abs(r_in), abs(r_out)) < 25 or max(abs(r_in), abs(r_out)) > 102:
+        slack = length * preview_limit(sizes, (turn, -turn)) - abs(y - height / 2)
+        if slack < 0:
             continue
+        offset = min(length * peek, slack)
+        pivot, sx, (r_in, r_out) = circle(x, y, height, offset, turn, sign)
         if not (lo + length * 0.025 < sx < hi - length * 0.025):
             continue
         stations = {
             "pivot": pivot,
             "focus": (x, y, length, 0),
-            "entry": (sx, height + offset, length, r_in),
-            "exit": (sx, -offset, length, r_out),
+            "entry": (sx, y + height / 2 + offset, length, r_in),
+            "exit": (sx, y - height / 2 - offset, length, r_out),
         }
         margin = None if fit else padding
         if not fit and not clear(stations, size, lane, margin, 12):
@@ -303,6 +317,8 @@ def arrange(
             or min(factors) < 0.78
             or min(factors) * length < min(width, height) * 0.12
         ):
+            continue
+        if not edges_clear(stations, factors, sizes, width, height):
             continue
         value = score * (0.25 * min(factors) + 0.75 * sum(factors) / len(factors))
         if value <= best_score or (

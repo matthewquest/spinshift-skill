@@ -142,7 +142,7 @@ def wrap(page, node, pivot, diameter):
 
 def apply(page, plan, write):
     spec = plan["orbit"]
-    m.keys(spec, "pivot diameter subjects")
+    m.keys(spec, "pivot diameter subjects sources edges")
     names = spec["subjects"]
     pivot = tuple(map(m.scalar, spec["pivot"]))
     diameter = m.scalar(spec["diameter"])
@@ -158,7 +158,7 @@ def apply(page, plan, write):
         if write:
             wrap(page, node, pivot, diameter)
         actual, center, _, _ = read(m.resolve(page, name))
-        pose = plan["poses"][name]
+        pose = spec.get("edges", {}).get(name) or plan["poses"][name]
         x, y, w, h = pose["box"]
         target = (x + w / 2, y + h / 2, w, h, pose["angle"])
         m.require(
@@ -214,4 +214,7 @@ def verify_span(z, files, cast):
                 math.dist(current[2:4], original[2:4]) < 0.01,
                 "changing artwork size can cause a crossfade",
             )
+    import continuity
+
+    continuity.verify(z, files, cast)
     return math.hypot(*reference["arm"])

@@ -1,8 +1,8 @@
 # SpinShift
 
-[English](README.md) · Codex 技能 · 1.0.0-rc.6 候选版
+[English](README.md) · Codex 技能 · 1.0.0-rc.7 候选版
 
-**给个主题或一份材料，做一套可编辑的转盘 PPT。** 物件从下方沿圆弧转到主位，再顺着同一条弧线向上转出。看下面的寿司示例，留意餐盘在换位，筷子始终不动。
+**给个主题或一份材料，做一套可编辑的转盘 PPT。** 物件从下方转入主位，再沿圆弧转出上缘。下一件同时从画外转进来，无需手动设置。看下面的寿司示例，留意餐盘在换位，筷子始终不动。
 
 <a href="https://github.com/matthewquest/spinshift-skill/blob/main/docs/sushi.mp4">
   <picture>
@@ -17,7 +17,7 @@
 
 ```text
 请用 $skill-installer 从这里安装 SpinShift
-https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.6/skills/spinshift
+https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.7/skills/spinshift
 装好后告诉我默认做 10 页英文 PPT，问我想讲什么。用 SpinShift 根据我的回复制作。
 ```
 
@@ -52,7 +52,7 @@ $spinshift 教第一次去日本的游客看图点寿司
 <details>
 <summary>已经下载了 ZIP，或安装遇到问题？</summary>
 
-- **本地安装**　解压 [SpinShift 安装包](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.6/SpinShift-1.0.0-rc.6.zip)，在 Codex 打开解压后的文件夹，发送“请检查并安装这里的 spinshift，不覆盖已有修改。安装成功后问我想讲什么，下一条用 SpinShift 制作。”
+- **本地安装**　解压 [SpinShift 安装包](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.7/SpinShift-1.0.0-rc.7.zip)，在 Codex 打开解压后的文件夹，发送“请检查并安装这里的 spinshift，不覆盖已有修改。安装成功后问我想讲什么，下一条用 SpinShift 制作。”
 - **找不到技能**　先在新对话发送 `$spinshift`。仍未识别时重启 Codex，或者说“请检查 SpinShift 是否装到了当前 Codex，暂不做 PPT”。
 - **更新或移除**　说“请先检查已装版本，备份我的自定义内容后更新 SpinShift”，或“只移除 SpinShift，保留我的作品”。旧版有本地修改时，先核对备份再替换。
 
