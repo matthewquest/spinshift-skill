@@ -10,29 +10,41 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 
 
+RUNTIME_FILES = [
+    "SKILL.md",
+    "agents/openai.yaml",
+    "requirements.txt",
+    "requirements-outlines.txt",
+    "scripts/doctor.py",
+    "scripts/motion.py",
+    "scripts/carousel.py",
+    "scripts/turntable.py",
+    "scripts/placement.py",
+    "scripts/outline.py",
+    "references/handoff.json",
+    "scripts/sweep.py",
+    *(
+        "references/" + n + ".md"
+        for n in ("movement", "rotation", "review", "native", "source", "story-design")
+    ),
+]
+
+
+def skill_version(root):
+    header = (root / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+    return next(
+        (
+            line.split(":", 1)[1].strip().strip('"')
+            for line in header.splitlines()
+            if line.strip().startswith("version:")
+        ),
+        "unknown",
+    )
+
+
 def probe():
     root = Path(__file__).resolve().parent.parent
-    needed = [
-        "SKILL.md",
-        "agents/openai.yaml",
-        "requirements.txt",
-        "requirements-outlines.txt",
-        "assets/start.html",
-        "assets/sushi.mp4",
-        "assets/sushi.jpg",
-        "scripts/motion.py",
-        "scripts/carousel.py",
-        "scripts/turntable.py",
-        "scripts/placement.py",
-        "scripts/outline.py",
-        "references/handoff.json",
-        "scripts/sweep.py",
-        *(
-            "references/" + n + ".md"
-            for n in ("movement", "rotation", "review", "native", "source", "story-design")
-        ),
-    ]
-    missing = [s for s in needed if not (root / s).is_file()]
+    missing = [s for s in RUNTIME_FILES if not (root / s).is_file()]
     out = {
         "python": ".".join(map(str, sys.version_info[:3])),
         "missing_files": missing,
@@ -42,15 +54,7 @@ def probe():
         "scope": "Local motion helpers only. Deck authoring, image tools and PowerPoint playback are separate.",
     }
     if not missing:
-        header = (root / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
-        out["version"] = next(
-            (
-                line.split(":", 1)[1].strip().strip('"')
-                for line in header.splitlines()
-                if line.strip().startswith("version:")
-            ),
-            "unknown",
-        )
+        out["version"] = skill_version(root)
     if missing:
         out["action"] = "Restore the complete skill directory from the release archive."
         return out
@@ -63,7 +67,9 @@ def probe():
 
         out["optional_overlap_check"] = True
     except (ImportError, OSError):
-        out["optional_note"] = "Pillow 9.1+ unavailable. Check overlaps in rendered frames."
+        out["optional_note"] = (
+            "Pillow 9.1+ unavailable. Check overlaps in rendered frames."
+        )
     if out["optional_overlap_check"]:
         try:
             import cv2
@@ -114,9 +120,9 @@ def probe():
     with pair(changed) as saved:
         rows, _ = m.run(saved, plan)
         m.check_playback(saved, rows, 2, "manual")
-        out["native_write"] = rows[1].get("transition") == "morph" and rows[1].get("matched") == [
-            "!!point"
-        ]
+        out["native_write"] = rows[1].get("transition") == "morph" and rows[1].get(
+            "matched"
+        ) == ["!!point"]
     return out
 
 

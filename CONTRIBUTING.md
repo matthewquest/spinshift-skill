@@ -12,33 +12,39 @@ Include the version, operating system, anonymized prompt, expected result and wh
 
 ## Run the checks
 
-From the repository root, use Python 3.9+ in an isolated environment and Node.js 18+ for the guide tests. For the isolated photo tests, install `skills/spinshift/requirements-outlines.txt` in that same environment. With just the core dependencies, the four image cases skip. The tests need no user slides, credentials or installed PowerPoint.
+From the repository root, use Python 3.9+ in an isolated environment. For the isolated photo tests, install `skills/spinshift/requirements-outlines.txt` in that same environment. With just the core dependencies, the four image cases skip. The tests need no user slides, credentials or installed PowerPoint.
 
 ```sh
 python -m pip install -r skills/spinshift/requirements.txt
 python skills/spinshift/scripts/doctor.py
 python -m unittest discover -s tests -v
-node tests/guide.cjs
 ```
 
 A new deck must show N−1 rotating handoffs. Treat any missing one as a release blocker. Run `python skills/spinshift/scripts/turntable.py deliver reviewed.pptx sequence.json --slides 10 --out final.pptx` with the actual requested count. Review every pair in Slide Show view. The command checks structure and cannot judge visual clarity.
 
 For full decks, `turntable.py deliver` now expects one distinct `purposes` entry per handoff, in order. When reusing an earlier sequence file, add the audience insight for each change. The authoring agent handles this step. Check that each claim is supported on screen. The validator only checks completeness and duplicates. See [the sequence example](skills/spinshift/references/rotation.md) for aspect ratios and safe margins.
 
-The Python tests create temporary OOXML packages and exercise the command-line tools. The Node tests run the guide logic with simulated browser controls. Neither test suite renders a PowerPoint slide show.
+The tests build temporary OOXML files, package the distribution and exercise an isolated installation. Test the conversation separately with a fresh chat and the release build. Use fictional content and a working environment that can create a PPTX.
 
-## Review a change
+## First-use review
 
-- From the extracted release ZIP, open `START-HERE.html` offline in a browser. Try both languages, keyboard navigation, a narrow viewport and a blocked clipboard. Check that switching examples or modes preserves the draft.
-- Give Codex a topic, then ask for a plan only. Try a different slide count and language. Check that preferences override defaults. Use a synthetic deck to check an isolated edit.
-- Test the same facts with two audience questions. If the audience needs simultaneous comparison, keep both values visible. On every new deck, follow one subject, one title and one static reference through the whole transition.
-- Use Slide Show view in a Morph-capable PowerPoint version for playback claims. Identify the player, version and any checks you could not run.
-- Keep release numbers in `SKILL.md`, the guide and both READMEs aligned. Check the extracted ZIP and a clean installation of `skills/spinshift`.
+| Try in a clean chat | What to check |
+| --- | --- |
+| Paste the install request from either README, then reply with a topic only. | Installation ends with an invitation to give the topic. The reply starts a deck without another command or a style questionnaire. |
+| Select SpinShift with no other input. Reply with “北美候鸟，给孩子讲，中文”. | One clear opening question. The reply starts a Chinese deck for children. |
+| Attach ordinary notes, then try a lone existing PPTX. | Use the notes directly. Clarify ambiguous edits to an existing file before changing it. |
+| Ask for a six-slide plan in Spanish, then change the audience, then approve creation. | Stay in planning until approval. Preserve the slide count and language. |
+| Ask for company results with no figures supplied. | Request the missing evidence. No invented numbers or unnecessary inputs. |
+| Ask for an example, then supply your own unrelated topic. | Keep the demo separate from the new deck. |
+| Ask to change only the title of slide four. | Save a copy. Compare slide content and both adjacent transitions. |
+| Report a fade or an unreadable attachment. | Inspect the available file first. Offer one useful next step where blocked. |
+
+For visual review, compare the same facts for two audiences. Keep values visible together for simultaneous comparison. Follow a subject, a title and a static reference through the whole transition. Identify the PowerPoint version and any checks you could not run.
 
 The sushi preview uses AI-generated illustrations and an excerpt of a PowerPoint slide show. The service-time example uses fictional data. Keep personal source decks out of fixtures and screenshots.
 
 ## Release checks
 
-- Check a single topic, attachments without text, a plan-only request and a text edit that must preserve the existing transitions. Check that people can edit the suggested follow-up.
 - Test mixed proportions and a narrow protrusion near a corner. Compare the full outline with the source and the waiting object with its arrival. Open at least one actual PowerPoint slide show or its exported motion preview.
-- Build the ZIP from the tested commit using `git archive`. Confirm its version, local links, media, self-check and tests in a fresh directory. Include a digest, release notes, compatibility limits and the verified installation link with the prerelease. Keep private test materials outside the archive.
+- Run `python tools/package.py /path/to/output` from a clean tested commit. The ZIP contains a bilingual plain-text start note and the installable `spinshift` folder. The motion diagnostic and packager share a runtime file list.
+- Compare a fresh install from the tag with the extracted skill, run the diagnostic and repeat the conversation tests. Include a checksum, release notes, compatibility limits and installation link. Keep private material outside the ZIP.

@@ -1,0 +1,22 @@
+SpinShift  ·  Start in Codex  /  在 Codex 里开始
+
+Open this extracted folder in Codex and send the following message.
+
+    Check and install the spinshift folder here. Preserve existing changes.
+    Once installed, ask for my topic and use SpinShift for my reply.
+
+Reply with a topic or attach your notes. In a fresh chat, try
+    $spinshift Help visitors to Japan order sushi by sight.
+
+New decks default to 10 slides in English. You can ask for any language.
+In PowerPoint, start Slide Show and press the right arrow to see the plates turn.
+
+在 Codex 打开这个解压后的文件夹，直接发送下面这句话。
+
+    请检查并安装这里的 spinshift，保留已有修改。
+    安装成功后问我想讲什么，下一条用 SpinShift 制作。
+
+接下来直接回主题，或附上自己的材料。在新对话也可以这样说。
+    $spinshift 给第一次去日本的游客讲怎么点寿司
+
+新作默认 10 页英文，想要中文直接说。用 PowerPoint 打开放映，按右方向键看转盘。

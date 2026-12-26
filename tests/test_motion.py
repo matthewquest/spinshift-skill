@@ -116,8 +116,7 @@ class TestMotion(unittest.TestCase):
         report = self.cli(script="doctor.py")
         self.assertTrue(report["native_write"])
         self.assertEqual(report["missing_files"], [])
-        for name in ("SKILL.md", "assets/start.html"):
-            self.assertIn(report["version"], (SKILL / name).read_text(encoding="utf-8"))
+        self.assertIn(report["version"], (SKILL / "SKILL.md").read_text(encoding="utf-8"))
 
     def test_morph_and_fallback(self):
         written = self.apply("--expect-visible", "2", "--advance", "manual")

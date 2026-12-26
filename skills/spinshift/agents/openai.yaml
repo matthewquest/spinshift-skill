@@ -1,4 +1,4 @@
 interface:
   display_name: "SpinShift"
-  short_description: "Rotating PowerPoint carousels for your story · 按内容设计连续转盘"
+  short_description: "Give a topic or file for a rotating deck · 给个主题或文件，做转盘 PPT"
   default_prompt: "$spinshift"

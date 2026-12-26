@@ -1,67 +1,71 @@
 # SpinShift
 
-[简体中文](README.zh-CN.md) · [Download ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.4/SpinShift-1.0.0-rc.4.zip) · [26-second demo](https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4)
+[简体中文](README.zh-CN.md) · Codex skill · 1.0.0-rc.5 preview
 
-**SpinShift turns a brief into an editable PowerPoint carousel.** As one subject turns out, the next rotates into the same viewing position. Start with just a topic. Codex chooses objects, staging and pacing that suit your audience.
+**Turn a topic or a file into an editable PowerPoint carousel.** One subject turns out as the next rotates into the same spot. Watch the plates change while the chopsticks stay still.
 
-<a href="https://github.com/matthewquest/spinshift-skill/raw/refs/heads/main/skills/spinshift/assets/sushi.mp4">
+<a href="https://github.com/matthewquest/spinshift-skill/blob/main/docs/sushi.mp4">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="skills/spinshift/assets/sushi.jpg">
-    <img src="docs/spinshift.gif" width="720" alt="Sushi by Sight. One plate turns out as the next moves into the same spot. The chopsticks and soy sauce stay still.">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/sushi.jpg">
+    <img src="docs/spinshift.gif" width="560" alt="Sushi by Sight. Plates rotate into view one at a time. Chopsticks and soy sauce stay in place.">
   </picture>
 </a>
 
-*From the PowerPoint slide show for Sushi by Sight. [Still image](skills/spinshift/assets/sushi.jpg) · [Full video](skills/spinshift/assets/sushi.mp4)*
+[Watch the 26-second PowerPoint excerpt](docs/sushi.mp4) · [View a still](docs/sushi.jpg)
 
-**Preview · 1.0.0-rc.4**  |  [License decision pending](#project-status)
-
-## From download to first deck
-
-1. **Install once.** Extract the versioned ZIP, open **START-HERE.html** and choose **Install skill**. Open that same folder in Codex and send the setup prompt. You can also install directly from GitHub below. Choose either route.
-2. **Give it a topic.** In a new chat, try `$spinshift European butterflies`. To work from your own files, attach them in Codex and send `$spinshift Use these files to introduce the project to a new teammate.` The offline page helps you write the prompt. You choose which files to share in Codex.
-3. **Present and refine.** Open the editable PPTX in Slide Show. To make a change, continue in the same chat with “Slow down the handoff into slide 4 only. Save a copy.”
-
-The default is 10 slides in English. You can change the language, length and art direction. Isolated objects can turn along their own contours. Posters keep their proportions. Automatic outlines work best on simple backgrounds when the optional image tools are available.
-
-## Install directly from GitHub
-
-Use Codex in a workspace that can create and edit PowerPoint files. Paste this into a Codex chat.
+## First time? Paste this into Codex
 
 ```text
-Use $skill-installer to install https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.4/skills/spinshift
+Use $skill-installer to install SpinShift from
+https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.5/skills/spinshift
+Once installed, mention the default of 10 English slides and ask for my topic.
+Use SpinShift to make a deck from my reply or attachment.
 ```
 
-Start a new chat after installation. If Codex doesn't see the skill, restart it. Try a one-line brief.
+**Once installed, reply with your topic.** Try “Help first-time visitors to Japan order sushi by sight.” You can also attach your notes. A new deck defaults to **10 slides in English**, including a cover, a chapter opener and a distinct ending. Ask for a different language or length in the same message.
+
+Already installed or starting a fresh chat? Select **SpinShift** in Codex or replace the topic in this line.
 
 ```text
 $spinshift Help first-time visitors to Japan order sushi by sight.
 ```
 
-New decks default to **10 slides in English**, including a cover, a chapter opener and a distinct closing slide. Ask for a different length, language or style in the same message. SpinShift replies in your language.
+## Keep working in the same chat
 
-## What should move?
-
-| Your goal | Try this in Codex |
+| What you need | What to say |
 | --- | --- |
-| Compare two designs | `$spinshift Teach beginners how concert posters guide the eye. Compare what matters on the street and in the lobby. Use a fictional event.` |
-| See each object in turn | `$spinshift Introduce five watch dials. Use a continuous rotating carousel from cover to closing. Settle each watch with 12 o’clock at the top.` |
-| Compare two results | `$spinshift Shop A cut prep time from 12 to 9 minutes. Shop B went from 10 to 8. Show who improved more and who is faster now. Label these as sample data.` |
-| Review the story first | `$spinshift Plan a six-slide talk on lunar phases for children. Wait for my approval before making the file.` |
-| Edit an attached deck | `$spinshift Change only the transition into slide 4. Keep the chart and its labels in place. Save a separate copy.` |
+| Use your materials | Attach notes and say “Show new hires what to do on day one. Six slides in Spanish.” |
+| Review an idea | “Compare two tall posters for the same concert. Show me the plan first and wait for my go-ahead.” |
+| Edit an existing file | Attach an editable PPTX and say “Add a carousel only from slide 3 to 4. Leave everything else alone.” |
+| Refine the result | “Shorten the explanation on slide 4 to one sentence. Keep the artwork and the motion.” |
 
-**Try Posters in the offline guide.** Switch between the start time and the hall. Both posters keep their tall shape. The change in type size shows which fact the audience needs first. Enter a topic to start your own deck. You can add an audience and a takeaway or let SpinShift choose an angle.
+**To see the carousel**, open the PPTX in a version of PowerPoint that supports Morph. Start Slide Show and press **→**. A 10-slide deck has nine rotating handoffs. File previews and PDFs can show stills. If the motion is missing, say “I only see a fade. Can you check my file?”
 
-A default 10-slide deck has nine connected handoffs, including the chapter openers. Each one needs a reason grounded in the material. A background can establish the setting, a still detail can anchor the eye and a small inset can bring back earlier evidence for comparison. The subject and your brief guide those choices. In a restaurant comparison, each shop’s signature dish can rotate into view while the figures stay put. The guide shows the table separately. For edits, only the requested transitions change.
+<details>
+<summary>What if my material is a poster, a product photo or a table?</summary>
 
-## Setup and playback
+A rectangular poster can rotate into view at its original proportions. A passerby needs the start time. Once inside, the same visitor needs the hall name. Rotating between two designs shows how that change in purpose changes the headline. An irregular product can turn along its own outline.
 
-- **Check your setup** with `$spinshift Check the installation and version without making a deck.` The bundled tools use Python 3.9+ with `lxml`. Optional photo outlines use the extra libraries in `requirements-outlines.txt`. The core carousel works without them. The diagnostic checks the motion tools. Deck creation, image generation and playback depend on your environment.
-- **Play the result** in Slide Show view in [PowerPoint with Morph support](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint). Advance with the right arrow. Some viewers show a fade. PDFs show still frames. You can request reduced motion.
-- **Work on a copy** when editing. Use an editable, macro-free `.pptx`. An edit keeps the source language and slide count unless you request changes. Specify slide numbers in file order, including hidden slides.
-- **Update or remove** the skill by locating your installed `spinshift` folder. Back up customizations outside the skills directory before replacing it. To uninstall, move only that folder out. See [Codex skill setup](https://learn.chatgpt.com/docs/build-skills).
+When comparing data, keep the numbers side by side as each subject turns into view. Try “Using fictional data, Shop A cut prep time from 12 to 9 minutes. Shop B went from 10 to 8. Who improved more and who is faster now?” You can also ask for less motion.
 
-## Project status
+</details>
 
-This is a release candidate. The project has not selected a license. We welcome [feedback](https://github.com/matthewquest/spinshift-skill/issues/new/choose) in English or Chinese. Please keep private decks and customer data out of public issues.
+<details>
+<summary>Have the ZIP already or need help installing?</summary>
 
-[Testing and feedback](CONTRIBUTING.md) · [Reporting sensitive issues](SECURITY.md) · [Skill instructions](skills/spinshift/SKILL.md)
+- **Local install.** Extract the [SpinShift ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.5/SpinShift-1.0.0-rc.5.zip). Open the extracted folder in Codex. Say “Check and install the spinshift folder here. Preserve any local changes. Once installed, ask for my topic and use SpinShift for my reply.”
+- **Skill missing.** Try `$spinshift` in a new chat. If Codex still cannot find it, restart Codex or ask “Check whether SpinShift is installed for this Codex workspace. Skip deck creation.”
+- **Update or remove.** Ask “Check my version and back up my changes before updating SpinShift” or “Remove only SpinShift. Keep my decks.” Verify any customizations are backed up before replacing a previous version.
+
+</details>
+
+<details>
+<summary>Requirements, files and privacy</summary>
+
+Use Codex in a workspace that can create and edit PPTX files. The motion tools require Python 3.9+ and `lxml`. Automatic picture outlines are optional. Ask “Check my SpinShift version and motion tools.” Deck creation, image generation and live playback need separate verification. See [PowerPoint Morph support](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint).
+
+For edits, supply an editable, macro-free PPTX. Count hidden slides in file order. Edits save a copy and keep the original language, length and unrelated work by default. Keep client files, private data and personal details out of public issues.
+
+</details>
+
+License pending. [Share feedback](https://github.com/matthewquest/spinshift-skill/issues/new/choose) · [Testing](CONTRIBUTING.md) · [Sensitive issues](SECURITY.md)

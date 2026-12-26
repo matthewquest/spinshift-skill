@@ -19,18 +19,12 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: '22'
-          package-manager-cache: false
       - name: Install XML support
         run: python -m pip install -r skills/spinshift/requirements.txt
-      - name: Validate the motion helpers
+      - name: Check the install package and motion helpers
         run: python -m unittest discover -s tests -v
       - name: Exercise optional picture outlines
         run: |
           python -m pip install -r skills/spinshift/requirements-outlines.txt
           python -m unittest discover -s tests -p test_outline.py -v
           python skills/spinshift/scripts/doctor.py
-      - name: Check the bilingual prompt builder
-        run: node tests/guide.cjs
