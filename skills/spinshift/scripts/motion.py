@@ -324,7 +324,9 @@ def install(page, tag, new, write, replace):
 def group(page, name, refs, write):
     require(type(refs) is list and len(refs) >= 2 and name.strip(), "group needs named members")
     if not write:
-        item = resolve(page, name)
+        import orbit
+
+        item = orbit.body(resolve(page, name))
         require(
             kind(item) == "grpSp" and view(item)["members"] == refs, "group members or order differ"
         )
@@ -386,7 +388,7 @@ def group(page, name, refs, write):
 def patch(page, spec, write):
     keys(
         spec,
-        "rename groups poses transition loops replace_transition replace_timing expect stationary outlines",
+        "rename groups poses transition loops replace_transition replace_timing expect stationary outlines orbit",
     )
     rename = spec.get("rename", {})
     if write:
@@ -403,7 +405,8 @@ def patch(page, spec, write):
     for name, refs in spec.get("groups", {}).items():
         group(page, name, refs, write)
     for name, d in spec.get("poses", {}).items():
-        props(resolve(page, name), d, write)
+        if write or name not in spec.get("orbit", {}).get("subjects", []):
+            props(resolve(page, name), d, write)
     if "transition" in spec:
         val = spec["transition"]
         install(
@@ -541,6 +544,10 @@ def run(z, plan, write=False, detail=False):
                     import outline
 
                     outline.apply(z, f, page, spec["outlines"], write)
+                if "orbit" in spec:
+                    import orbit
+
+                    orbit.apply(page, spec, write)
                 if write:
                     changed[f] = X.tostring(
                         page, encoding="UTF-8", xml_declaration=True, standalone=True

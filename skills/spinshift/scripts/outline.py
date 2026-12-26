@@ -48,7 +48,8 @@ def fingerprint(z, part, node):
         (e.tag, tuple(sorted(e.attrib.items())))
         for parent in (fill, sp)
         for el in parent
-        if el.tag in (A + "srcRect", A + "tile", A + "stretch", A + "custGeom", A + "prstGeom")
+        if el.tag
+        in (A + "srcRect", A + "tile", A + "stretch", A + "custGeom", A + "prstGeom")
         for e in el.iter()
     )
     return hashlib.sha256(payload).digest(), state
@@ -76,24 +77,32 @@ def analyse(payload):
             and im.getexif().get(274, 1) == 1,
             "use upright opaque RGB or grayscale JPEG/PNG. Keep existing transparency intact",
         )
-        m.require(min(w, h) >= 64 and w * h <= 32_000_000, "use a clear, moderately sized image")
+        m.require(
+            min(w, h) >= 64 and w * h <= 32_000_000,
+            "use a clear, moderately sized image",
+        )
         im.thumbnail((1600, 1600))
         pixels = np.asarray(im.convert("RGB"))
     h, w = pixels.shape[:2]
     # Use border statistics and local texture. Retain fine tips anywhere, including the corners.
-    border = np.concatenate([pixels[0], pixels[-1], pixels[:, 0], pixels[:, -1]]).astype("int16")
+    border = np.concatenate(
+        [pixels[0], pixels[-1], pixels[:, 0], pixels[:, -1]]
+    ).astype("int16")
     ground = np.median(border, axis=0)
     deviation = np.max(abs(border - ground), axis=1)
     limit = float(np.percentile(deviation, 95))
     m.require(
-        limit < 90, "varied background. Preserve the full scene or choose an isolated subject"
+        limit < 90,
+        "varied background. Preserve the full scene or choose an isolated subject",
     )
     gray = cv.cvtColor(pixels, cv.COLOR_RGB2GRAY)
     gradient = sum(abs(cv.Sobel(gray, cv.CV_16S, *axis)) for axis in ((1, 0), (0, 1)))
     contrast = np.max(abs(pixels.astype("int16") - ground), axis=2)
     mask = ((gradient > 30) | (contrast > max(42, limit * 1.5 + 10))).astype("uint8")
     radius = max(1, round(min(w, h) * 0.005))
-    kernel = cv.getStructuringElement(cv.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1))
+    kernel = cv.getStructuringElement(
+        cv.MORPH_ELLIPSE, (2 * radius + 1, 2 * radius + 1)
+    )
     closed = cv.morphologyEx(mask, cv.MORPH_CLOSE, kernel)
     contours = sorted(
         cv.findContours(closed, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0],
@@ -114,7 +123,8 @@ def analyse(payload):
     x, y = contours[0][0, 0]
     region = cv.dilate((component == component[y, x]).astype("uint8"), kernel)
     boundary = max(
-        cv.findContours(region, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0], key=cv.contourArea
+        cv.findContours(region, cv.RETR_EXTERNAL, cv.CHAIN_APPROX_SIMPLE)[0],
+        key=cv.contourArea,
     )
     x, y, bw, bh = cv.boundingRect(boundary)
     m.require(
@@ -123,13 +133,18 @@ def analyse(payload):
     )
     path = cv.approxPolyDP(boundary, max(0.55, radius * 0.24), True).reshape(-1, 2)
     m.require(3 <= len(path) <= 3000, "outline is too intricate. Keep the original")
-    return dict(size=[w, h], points=path.tolist(), digest=hashlib.sha256(payload).hexdigest())
+    return dict(
+        size=[w, h], points=path.tolist(), digest=hashlib.sha256(payload).hexdigest()
+    )
 
 
 def prepare(deck, cast, selected):
     m.require(deck is not None, "--isolate requires --deck")
     names = set(cast if selected == ["all"] else selected)
-    m.require(names and names.issubset(set(cast)), "--isolate takes all or specific subject names")
+    m.require(
+        names and names.issubset(set(cast)),
+        "--isolate takes all or specific subject names",
+    )
     outlines = {}
     with zipfile.ZipFile(deck) as z:
         parts = m.order(z)
@@ -170,7 +185,9 @@ def eligible(node, fill, sp):
         and (crop is None or not any(int(v) for v in crop.attrib.values()))
         and stretch is not None
         and not any(int(v) for e in stretch for v in e.attrib.values())
-        and all(m.transform(node).get(k, "0") in ("0", "false") for k in ("flipH", "flipV")),
+        and all(
+            m.transform(node).get(k, "0") in ("0", "false") for k in ("flipH", "flipV")
+        ),
         "preserve existing crops, tiling, flips and custom frames",
     )
 
@@ -181,7 +198,10 @@ def geometry(data):
     m.require(
         all(type(v) is int and 0 < v <= 1600 for v in (w, h))
         and 3 <= len(points) <= 3000
-        and all(type(x) is int and type(y) is int and 0 < x < w and 0 < y < h for x, y in points),
+        and all(
+            type(x) is int and type(y) is int and 0 < x < w and 0 < y < h
+            for x, y in points
+        ),
         "invalid outline",
     )
     xs, ys = zip(*points)
@@ -204,7 +224,9 @@ def geometry(data):
 
 def apply(z, part, page, items, write):
     for name, data in items.items():
-        node = m.resolve(page, name)
+        import orbit
+
+        node = orbit.body(m.resolve(page, name))
         payload, fill, sp = embedded(z, part, node)
         m.require(
             hashlib.sha256(payload).hexdigest() == data["digest"],
@@ -228,3 +250,63 @@ def apply(z, part, page, items, write):
                 == [(p.tag, p.attrib) for p in geom.iter()],
                 "native outline changed for " + name,
             )
+
+
+def existing(deck, cast, profiles):
+    """Measure existing alpha or polygon masks without editing or cropping any art."""
+    try:
+        import cv2 as cv
+        import numpy as np
+        from PIL import Image
+    except (ImportError, OSError):
+        return profiles
+
+    with zipfile.ZipFile(deck) as z:
+        for i, (part, name) in enumerate(zip(m.order(z), cast)):
+            if profiles[i]:
+                continue
+            node = m.resolve(m.read(z, part), name)
+            if m.kind(node) != "pic":
+                continue
+            try:
+                payload, fill, sp = embedded(z, part, node)
+                path = sp.find(A + "custGeom/" + A + "pathLst/" + A + "path")
+                if (
+                    path is not None
+                    and len(sp.findall(".//" + A + "path")) == 1
+                    and all(
+                        p.tag in (A + "moveTo", A + "lnTo", A + "close") for p in path
+                    )
+                    and all(
+                        m.transform(node).get(k, "0") in ("0", "false")
+                        for k in ("flipH", "flipV")
+                    )
+                ):
+                    size = [int(path.get(k)) for k in ("w", "h")]
+                    pts = [
+                        [int(n.get(k)) for k in ("x", "y")] for n in path.iter(A + "pt")
+                    ]
+                    if min(size) > 0 and len(pts) >= 3:
+                        profiles[i] = {"size": size, "points": pts}
+                    continue
+                eligible(node, fill, sp)
+                with Image.open(io.BytesIO(payload)) as im:
+                    if "A" not in im.getbands():
+                        continue
+                    im.thumbnail((800, 800))
+                    y, x = np.nonzero(np.asarray(im.getchannel("A")) >= 12)
+                    if len(x) > 3:
+                        points = cv.convexHull(np.column_stack((x, y)).astype("int32"))
+                        profiles[i] = {
+                            "size": im.size,
+                            "points": points.reshape(-1, 2).tolist(),
+                        }
+            except (
+                ValueError,
+                TypeError,
+                AttributeError,
+                OSError,
+                Image.DecompressionBombError,
+            ):
+                continue  # Unknown frames retain the full conservative rectangle.
+    return profiles

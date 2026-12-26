@@ -1,6 +1,7 @@
 """End-to-end handoff tests with a generated ten-page package and no customer data."""
 
 import json
+import math
 import subprocess
 import sys
 import tempfile
@@ -50,10 +51,15 @@ class TestTurntable(unittest.TestCase):
                 "ppt/presentation.xml",
                 f'<p:presentation xmlns:p="{P}" xmlns:r="{R}"><p:sldIdLst>{ids}</p:sldIdLst><p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
             )
-            z.writestr("ppt/_rels/presentation.xml.rels", f"<Relationships>{rels}</Relationships>")
+            z.writestr(
+                "ppt/_rels/presentation.xml.rels",
+                f"<Relationships>{rels}</Relationships>",
+            )
             for i in range(10):
                 objects = "".join(
-                    shape(j + 2, n, 0) for j, n in enumerate(self.names) if abs(i - j) <= 1
+                    shape(j + 2, n, 0)
+                    for j, n in enumerate(self.names)
+                    if abs(i - j) <= 1
                 )
                 z.writestr(
                     f"ppt/slides/slide{i + 1}.xml",
@@ -80,29 +86,55 @@ class TestTurntable(unittest.TestCase):
     def build(self):
         self.cues.write_text(json.dumps(self.plan))
         self.command(
-            "apply", self.source, "--plan", self.cues, "--out", self.scene, script="motion.py"
+            "apply",
+            self.source,
+            "--plan",
+            self.cues,
+            "--out",
+            self.scene,
+            script="motion.py",
         )
 
     def deliver(self, error=None):
         return self.command(
-            "deliver", self.scene, self.sequence, "--slides", "10", "--out", self.final, error=error
+            "deliver",
+            self.scene,
+            self.sequence,
+            "--slides",
+            "10",
+            "--out",
+            self.final,
+            error=error,
         )
 
     def test_reference_and_delivery(self):
         first = self.plan["1"]["poses"]
-        self.assertEqual(first[self.names[0]]["box"], [19, 24, 662, 662])
-        self.assertEqual(first[self.names[1]], dict(box=[-172, 587, 296, 296], angle=-61))
-        self.assertEqual(
-            self.plan["2"]["poses"][self.names[0]], dict(box=[-172, -173, 296, 296], angle=-65)
-        )
+        fx, fy, w, h = first[self.names[0]]["box"]
+        self.assertEqual((fx + w / 2, fy + h / 2), (350, 355))
+        pivot = self.plan["1"]["orbit"]["pivot"]
+        self.assertLess(pivot[0], 350)
+        radius = math.dist(pivot, (350, 355))
+        for pose, sign in [
+            (first[self.names[1]], 1),
+            (self.plan["2"]["poses"][self.names[0]], -1),
+        ]:
+            x, y, bw, bh = pose["box"]
+            self.assertEqual((w, h), (bw, bh))
+            self.assertLess(x + bw / 2, 350)
+            self.assertGreater(sign * (y + bh / 2 - 355), 300)
+            self.assertAlmostEqual(math.dist(pivot, (x + bw / 2, y + bh / 2)), radius)
+            self.assertGreater(sign * pose["angle"], 40)
         self.build()
         self.assertEqual(self.deliver()["handoffs"], 9)
         self.assertEqual(self.final.read_bytes(), self.scene.read_bytes())
 
     def test_mirror_scale_and_tempo(self):
-        self.plan = self.command("plan", self.sequence, "--focus", "930", "360", "560", "--mirror")
+        self.plan = self.command(
+            "plan", self.sequence, "--focus", "930", "360", "560", "--mirror"
+        )
         self.plan["5"]["transition"]["ms"] = 1050
-        self.assertEqual(self.plan["1"]["poses"][self.names[1]]["angle"], 61)
+        self.assertLess(self.plan["1"]["poses"][self.names[1]]["angle"], -40)
+        self.assertGreater(self.plan["1"]["orbit"]["pivot"][0], 930)
         self.build()
         self.assertEqual(self.deliver()["handoffs"], 9)
 
@@ -110,6 +142,7 @@ class TestTurntable(unittest.TestCase):
         self.plan["4"] = {
             "transition": {"type": "fade", "ms": 400},
             "poses": self.plan["4"]["poses"],
+            "orbit": self.plan["4"]["orbit"],
         }
         self.build()
         self.deliver(error="3 -> 4 expected Morph")
@@ -134,24 +167,30 @@ class TestTurntable(unittest.TestCase):
         self.deliver(error="expected Morph")
 
     def test_unseen_station(self):
-        self.plan = self.command("plan", self.sequence, "--focus", "-1000", "355", "662")
-        self.build()
-        self.deliver(error="off-stage")
+        self.command(
+            "plan",
+            self.sequence,
+            "--focus",
+            "-1000",
+            "355",
+            "662",
+            error="place the focus on the slide",
+        )
 
     def test_wrong_focus(self):
-        self.plan["6"]["poses"][self.names[5]]["box"][0] += 160
+        self.plan["6"]["poses"][self.names[5]]["box"][0] -= 160
         self.build()
         self.deliver(error="shifted focus")
 
     def test_same_entry_and_exit(self):
-        self.plan["2"]["poses"][self.names[0]]["box"] = self.plan["1"]["poses"][self.names[1]][
-            "box"
-        ]
+        self.plan["2"]["poses"][self.names[0]]["box"] = self.plan["1"]["poses"][
+            self.names[1]
+        ]["box"]
         self.build()
         self.deliver(error="positions coincide")
 
     def test_reversed_turn(self):
-        self.plan["6"]["poses"][self.names[6]]["angle"] = 61
+        self.plan["6"]["poses"][self.names[6]]["angle"] = -61
         self.build()
         self.deliver(error="reversed turn")
 
@@ -192,11 +231,14 @@ class TestTurntable(unittest.TestCase):
             "--gap",
             "12",
         )
-        for row in self.plan.values():
+        for slot, row in enumerate(self.plan.values()):
             for name, p in row["poses"].items():
                 w, h = sizes[self.names.index(name)]
                 self.assertAlmostEqual(p["box"][2] / p["box"][3], w / h)
-                self.assertGreaterEqual(p["angle"], 0)
+                if self.names.index(name) == slot:
+                    self.assertEqual(p["angle"], 0)
+                else:
+                    self.assertLess(p["angle"] * (self.names.index(name) - slot), 0)
         self.build()
         self.assertEqual(self.deliver()["handoffs"], 9)
 
@@ -207,7 +249,9 @@ class TestTurntable(unittest.TestCase):
             for name in source.namelist():
                 output.writestr(
                     name,
-                    source.read(name).replace(b'cx="9525" cy="9525"', b'cx="66675" cy="95250"'),
+                    source.read(name).replace(
+                        b'cx="9525" cy="9525"', b'cx="66675" cy="95250"'
+                    ),
                 )
         self.plan = self.command(
             "plan",
@@ -223,7 +267,10 @@ class TestTurntable(unittest.TestCase):
             "628",
         )
         self.source = path
-        self.assertAlmostEqual(self.plan["1"]["poses"][self.names[0]]["box"][2], 578 * 0.7)
+        width, height = self.plan["1"]["poses"][self.names[0]]["box"][2:]
+        self.assertAlmostEqual(width / height, 0.7)
+        self.assertGreater(height, 400)
+        self.assertLessEqual(height, 578)
         self.build()
         self.assertEqual(self.deliver()["handoffs"], 9)
 
@@ -238,11 +285,84 @@ class TestTurntable(unittest.TestCase):
             first, second = [plan[k]["poses"][name] for k in ("1", "2")]
             for step in range(121):
                 t = step / 120
-                x, _, w, h = [a + t * (b - a) for a, b in zip(first["box"], second["box"])]
+                cx, cy = plan["1"]["orbit"]["pivot"]
+                w, h = first["box"][2:]
                 angle = math.radians((1 - t) * first["angle"] + t * second["angle"])
+                x = cx + (290 - cx) * math.cos(angle) - (360 - cy) * math.sin(angle)
                 radius = (w * abs(math.cos(angle)) + h * abs(math.sin(angle))) / 2
-                self.assertGreaterEqual(x + w / 2 - radius, -1e-6)
-                self.assertLessEqual(x + w / 2 + radius, 560 + 1e-6)
+                self.assertLessEqual(x + radius, 560 + 1e-6)
+                if abs(angle) < 0.1:
+                    self.assertGreaterEqual(x - radius, 0)
+
+    def test_endpoint_rotation_without_a_pivot_fails(self):
+        # Attractive stops on a circle still interpolate along chords without the native group.
+        for row in self.plan.values():
+            del row["orbit"]
+        self.build()
+        self.deliver(error="missing native circular orbit")
+
+    def test_partial_edit_checks_the_actual_orbit(self):
+        self.build()
+        self.sequence.write_text(json.dumps({"subjects": self.names[2:4], "start": 3}))
+        report = self.command(
+            self.scene, self.sequence, "--require-orbit", script="carousel.py"
+        )
+        self.assertEqual((report["first"], report["last"]), (3, 4))
+        self.assertGreater(report["radius_px"], 300)
+
+    def test_reject_moving_axis_even_if_focus_is_unchanged(self):
+        self.plan["4"]["orbit"]["pivot"][0] += 2
+        self.build()
+        self.deliver(error="orbit pivot or radius changed")
+
+    def test_reject_changing_local_size(self):
+        p = self.plan["2"]["poses"][self.names[0]]["box"]
+        p[0] += p[2] * 0.05
+        p[1] += p[3] * 0.05
+        p[2] *= 0.9
+        p[3] *= 0.9
+        self.build()
+        self.deliver(error="changing artwork size")
+
+    def test_midpoint_bends_away_from_chord_in_the_real_file(self):
+        self.build()
+        from lxml import etree as et
+
+        with ZipFile(self.scene) as z:
+
+            def at(page):
+                slide = et.fromstring(z.read("ppt/slides/slide%d.xml" % page))
+                group = next(
+                    g
+                    for g in slide.iter("{" + P + "}grpSp")
+                    if g.find("./*/*").get("name") == self.names[1]
+                )
+                xf = group.find("./{" + P + "}grpSpPr/{" + A + "}xfrm")
+
+                def point(tag, x, y):
+                    return complex(int(tag.get(x)), int(tag.get(y))) / 9525
+
+                size = point(xf[1], "cx", "cy")
+                pivot = point(xf[0], "x", "y") + size / 2
+                child = group[-1].find("./{" + P + "}spPr/{" + A + "}xfrm")
+                arm = (
+                    point(child[0], "x", "y")
+                    + point(child[1], "cx", "cy") / 2
+                    - size / 2
+                )
+                return pivot, arm, math.radians(int(xf.get("rot")) / 60000)
+
+            a, b, c = [at(i) for i in (1, 2, 3)]
+            for u, v in ((a, b), (b, c)):
+                self.assertAlmostEqual(abs(u[0] - v[0]), 0, places=3)
+                self.assertAlmostEqual(abs(u[1] - v[1]), 0, places=3)
+                import cmath
+
+                def center(t):
+                    return u[0] + u[1] * cmath.exp(1j * (u[2] + t * (v[2] - u[2])))
+
+                self.assertGreater(abs(center(0.5) - (center(0) + center(1)) / 2), 30)
+                self.assertLess(center(1).imag, center(0).imag)
 
     def test_reject_infeasible_or_malformed_layout(self):
         for sizes, options, error in [
@@ -253,7 +373,14 @@ class TestTurntable(unittest.TestCase):
         ]:
             self.configure(sizes=sizes)
             self.command(
-                "plan", self.sequence, "--focus", "300", "360", "540", *options, error=error
+                "plan",
+                self.sequence,
+                "--focus",
+                "300",
+                "360",
+                "540",
+                *options,
+                error=error,
             )
 
     def test_reject_distorted_copy(self):
@@ -264,7 +391,15 @@ class TestTurntable(unittest.TestCase):
     def test_portrait_canvas_and_slender_artwork(self):
         self.configure(sizes=[[1, 12], [3, 2]] * 5)
         plan = self.command(
-            "plan", self.sequence, "--focus", "360", "590", "620", "--canvas", "720", "1280"
+            "plan",
+            self.sequence,
+            "--focus",
+            "360",
+            "590",
+            "620",
+            "--canvas",
+            "720",
+            "1280",
         )
         self.assertGreater(plan["1"]["poses"][self.names[1]]["box"][1], 1000)
         # Check the projected top and bottom edges of each preview.
@@ -278,7 +413,8 @@ class TestTurntable(unittest.TestCase):
                 r = math.radians(pose["angle"])
                 radius = (w * abs(math.sin(r)) + h * abs(math.cos(r))) / 2
                 self.assertLessEqual(
-                    abs(y + h / 2 - (0 if self.names.index(name) < i else 1280)), 0.701 * radius
+                    abs(y + h / 2 - (0 if self.names.index(name) < i else 1280)),
+                    0.701 * radius,
                 )
 
     def test_preview_balanced_with_main_subject(self):

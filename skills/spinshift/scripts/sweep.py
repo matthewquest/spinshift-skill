@@ -81,15 +81,22 @@ def layer(z, parts, pages, name):
     require(not name.startswith("#"), "use names shared across slides, not numeric IDs")
     nodes = [resolve(p, name) for p in pages]
     require(kind(nodes[0]) == kind(nodes[1]), name + ": object type changed")
+    import orbit
+
     poses = []
     for node in nodes:
+        if orbit.parts(node):
+            state, pivot, _, _ = orbit.read(node)
+            poses.append((*state, pivot))
+            continue
         item = view(node)
         require(
-            "box" in item and min(item["box"][2:]) > 0, name + ": explicit positive size required"
+            "box" in item and min(item["box"][2:]) > 0,
+            name + ": explicit positive size required",
         )
         x, y, w, h = item["box"]
         poses.append((x + w / 2, y + h / 2, w, h, item["angle"]))
-    a, b = (picture(z, f, n) for f, n in zip(parts, nodes))
+    a, b = (picture(z, f, orbit.body(n)) for f, n in zip(parts, nodes))
     source = a[1] if a and b and a[0] == b[0] else None
     return poses, source
 
@@ -98,16 +105,30 @@ def footprint(layer, progress, size):
     (a, b), source = layer
     x, y, w, h = [u + (v - u) * progress for u, v in zip(a[:4], b[:4])]
     delta = (b[4] - a[4] + 180) % 360 - 180
+    if len(a) == 6 and len(b) == 6:
+        import orbit
+
+        require(math.dist(a[5], b[5]) < 0.01, "pivot moves during handoff")
+        cx, cy = a[5]
+        dx, dy = orbit.rotate(a[0] - cx, a[1] - cy, delta * progress)
+        x, y = cx + dx, cy + dy
     rad = math.radians(a[4] + delta * progress)
     c, s = math.cos(rad), math.sin(rad)
     if source is None:
         source = Image.new("L", (1, 1), 255)
     # Inverse mapping keeps memory bounded by the canvas, even for off-slide poses.
     u, v = source.width / w, source.height / h
-    coef = (u * c, u * s, u * (w / 2 - c * x - s * y), -v * s, v * c, v * (h / 2 + s * x - c * y))
-    return source.transform(size, Image.Transform.AFFINE, coef, resample=Resampling.NEAREST).point(
-        lambda value: 255 if value >= 128 else 0
+    coef = (
+        u * c,
+        u * s,
+        u * (w / 2 - c * x - s * y),
+        -v * s,
+        v * c,
+        v * (h / 2 + s * x - c * y),
     )
+    return source.transform(
+        size, Image.Transform.AFFINE, coef, resample=Resampling.NEAREST
+    ).point(lambda value: 255 if value >= 128 else 0)
 
 
 def sample(z, start, names, steps):
@@ -145,7 +166,9 @@ def sample(z, start, names, steps):
         "to": start + 1,
         "canvas_px": size,
         "samples": steps + 1,
-        "models": {n: "alpha" if obj[1] is not None else "box" for n, obj in layers.items()},
+        "models": {
+            n: "alpha" if obj[1] is not None else "box" for n, obj in layers.items()
+        },
         "pairs": list(pairs.values()),
     }
 
@@ -155,11 +178,17 @@ def main():
     parser.add_argument("deck")
     parser.add_argument("start", type=int)
     parser.add_argument("names", nargs="+")
-    parser.add_argument("--steps", type=int, default=40, help="number of progress intervals")
+    parser.add_argument(
+        "--steps", type=int, default=40, help="number of progress intervals"
+    )
     args = parser.parse_args()
     with zipfile.ZipFile(args.deck) as z:
         print(
-            json.dumps(sample(z, args.start, args.names, args.steps), indent=2, ensure_ascii=False)
+            json.dumps(
+                sample(z, args.start, args.names, args.steps),
+                indent=2,
+                ensure_ascii=False,
+            )
         )
 
 

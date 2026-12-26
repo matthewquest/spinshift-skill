@@ -23,7 +23,10 @@ def dimensions(values):
 def from_deck(path, names):
     with zipfile.ZipFile(path) as z:
         slides = m.order(z)
-        m.require(len(names) == len(slides), "supply one subject for each slide of the base deck")
+        m.require(
+            len(names) == len(slides),
+            "supply one subject for each slide of the base deck",
+        )
         size = m.read(z, "ppt/presentation.xml").find(m.P + "sldSz")
         m.require(size is not None, "missing slide dimensions")
         canvas = dimensions([int(size.get(k)) / 9525 for k in ("cx", "cy")])
@@ -63,17 +66,38 @@ def gap(a, b):
     return max(separation(a, b), separation(b, a))
 
 
+def circle(x, y, height, offset, bend, sign):
+    """Put the two previews on the same side. Angle zero is the reading pose."""
+    cy = height / 2
+    b = cy + offset
+    dx = b * math.tan(math.radians(bend) / 2)
+    r = (dx * dx + b * b - (y - cy) ** 2) / (2 * dx)
+    cx = x - sign * r
+    theta = math.atan2(y - cy, r)
+    tip = math.atan2(b, r - dx)
+    angles = [sign * math.degrees(a - theta) for a in (tip, -tip)]
+    return (cx, cy), x - sign * dx, angles
+
+
+def position(pivot, focus, degrees):
+    angle = math.radians(degrees)
+    x, y = focus[0] - pivot[0], focus[1] - pivot[1]
+    c, s = math.cos(angle), math.sin(angle)
+    return pivot[0] + x * c - y * s, pivot[1] + x * s + y * c
+
+
 def samples(stations, size, steps=120):
-    def between(p, q, t):
-        x, y, d, angle = (i + (j - i) * t for i, j in zip(p, q))
+    def at(slot, progress):
+        focus = stations["focus"]
+        target = stations[slot]
+        d = focus[2] + (target[2] - focus[2]) * progress
+        angle = target[3] * progress
+        x, y = position(stations["pivot"], focus, angle)
         return x, y, d * size[0], d * size[1], math.radians(angle)
 
     for i in range(steps + 1):
         t = i / steps
-        yield (
-            between(stations["focus"], stations["exit"], t),
-            between(stations["entry"], stations["focus"], t),
-        )
+        yield at("exit", t), at("entry", 1 - t)
 
 
 def clear(stations, size, lane, padding, steps):
@@ -100,7 +124,7 @@ def preview_limit(sizes, angles):
 def fit_outlines(sizes, profiles, padding, lane):
     """Project measured silhouettes on a separating axis through the whole handoff.
 
-    For each candidate the center separation changes linearly. Bound the projected
+    Sample the actual rotating radii of both objects. Bound the projected
     reach of each adjacent pair, scaling only the affected subjects as needed.
     """
     import cv2 as cv
@@ -110,10 +134,13 @@ def fit_outlines(sizes, profiles, padding, lane):
     for (w, h), data in zip(sizes, profiles):
         if data:
             points = (
-                np.array(data["points"], dtype="float32") / np.array(data["size"], dtype="float32")
+                np.array(data["points"], dtype="float32")
+                / np.array(data["size"], dtype="float32")
                 - 0.5
             )
-            hulls.append(cv.convexHull(points).reshape(-1, 2) * [w / max(w, h), h / max(w, h)])
+            hulls.append(
+                cv.convexHull(points).reshape(-1, 2) * [w / max(w, h), h / max(w, h)]
+            )
         else:
             hulls.append(
                 np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])
@@ -126,8 +153,15 @@ def fit_outlines(sizes, profiles, padding, lane):
         x, y, big, _ = stations["focus"]
         ix, iy, small, ra = stations["entry"]
         ox, oy, _, rb = stations["exit"]
-        dx = (ix - x) * (1 - t) + (x - ox) * t
-        dy = (iy - y) * (1 - t) + (y - oy) * t
+        cx, cy = stations["pivot"]
+
+        def centers(radians):
+            c, s = np.cos(radians), np.sin(radians)
+            return cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c
+
+        incoming = centers(math.radians(ra) * (1 - t))
+        outgoing = centers(math.radians(rb) * t)
+        dx, dy = (a - b for a, b in zip(incoming, outgoing))
         distance = np.hypot(dx, dy)
         theta = np.arctan2(dy, dx)
 
@@ -135,20 +169,23 @@ def fit_outlines(sizes, profiles, padding, lane):
             v = np.stack((np.cos(angle), np.sin(angle)))
             return np.array([(p @ v).max(axis=0) for p in items])
 
-        old = extent(theta - np.radians(rb) * t, hulls[:-1]) * (big * (1 - t) + small * t)
+        old = extent(theta - np.radians(rb) * t, hulls[:-1]) * (
+            big * (1 - t) + small * t
+        )
         new = extent(theta + math.pi - np.radians(ra) * (1 - t), hulls[1:]) * (
             small * (1 - t) + big * t
         )
         # Stay conservative for artwork that lies entirely on one side of its frame.
         reach = np.maximum(old, 0) + np.maximum(new, 0)
-        pairs = np.minimum(1, ((distance - padding) / np.maximum(reach, 0.00001)).min(axis=1))
+        pairs = np.minimum(
+            1, ((distance - padding) / np.maximum(reach, 0.00001)).min(axis=1)
+        )
         scales = np.minimum(np.r_[1, pairs], np.r_[pairs, 1])
         if min(scales) < 0.78:
             return None
         # Enforce the reading margin on projected edges rather than empty corners.
-        for origin, angle, progress in ((ix, ra, 1 - t), (ox, rb, t)):
+        for center, angle, progress in ((incoming[0], ra, 1 - t), (outgoing[0], rb, t)):
             radians = math.radians(angle) * progress
-            center = x + (origin - x) * progress
             length = (big + (small - big) * progress) * scales[:, None]
             if np.any(center + extent(-radians, hulls) * length > lane[1]) or np.any(
                 center - extent(math.pi - radians, hulls) * length < lane[0]
@@ -170,82 +207,112 @@ def fit_outlines(sizes, profiles, padding, lane):
     return fit
 
 
-def arrange(sizes, canvas, focus, sample, mirror=False, lane=None, spacing=None, profiles=None):
+def arrange(
+    sizes, canvas, focus, sample, mirror=False, lane=None, spacing=None, profiles=None
+):
     """Fit a legible main subject, with visibly staged incoming and exiting copies."""
     width, height = dimensions(canvas)
     x, y, side = map(m.scalar, focus)
-    m.require(0 < x < width and 0 < y < height and side > 0, "place the focus on the slide")
+    m.require(
+        0 < x < width and 0 < y < height and side > 0, "place the focus on the slide"
+    )
     if lane is None:
         lane = (0, width)
     lo, hi = map(m.scalar, lane)
-    m.require(0 <= lo < x < hi <= width, "--lane must contain the focus and fit the slide")
+    m.require(
+        0 <= lo < x < hi <= width, "--lane must contain the focus and fit the slide"
+    )
     padding = min(width, height) * 0.012 if spacing is None else m.scalar(spacing)
     m.require(padding >= 0, "--gap must be nonnegative")
     size = envelope(sizes)
-    limit = min(side, 2 * min(x - lo, hi - x) / size[0], 2 * min(y, height - y) / size[1])
+    limit = min(
+        side, 2 * min(x - lo, hi - x) / size[0], 2 * min(y, height - y) / size[1]
+    )
     sign = -1 if mirror else 1
-    nominal = sample["entry"][2] / sample["focus"][2]
+    # Clipping at a physical canvas edge is intentional. Never enter the reading lane.
+    lane = (
+        -math.inf if lo == 0 and sign == 1 else lo,
+        math.inf if hi == width and sign == -1 else hi,
+    )
+    turn_goal = abs(sample["exit"][3] - sample["focus"][3])
     # Score the entire handoff. A slightly smaller main object can leave
     # substantially more of its successor visible without reducing the turn.
-    fit = fit_outlines(sizes, profiles, padding, lane) if profiles and any(profiles) else None
+    fit = (
+        fit_outlines(sizes, profiles, padding, lane)
+        if profiles and any(profiles)
+        else None
+    )
     best = None
     best_score = -1
     choices = []
-    for shrink in (1, 0.96, 0.92, 0.88, 0.84, 0.8, 0.72, 0.64, 0.56):
+    for shrink in (
+        1,
+        0.97,
+        0.94,
+        0.9,
+        0.86,
+        0.82,
+        0.78,
+        0.74,
+        0.70,
+        0.66,
+        0.62,
+        0.58,
+        0.54,
+        0.50,
+        0.44,
+        0.38,
+    ):
         if limit * shrink < min(width, height) * 0.12:
             continue
-        for turn in (1, 0.85, 0.70):
-            for ratio in (nominal, 0.4, 0.35, 0.30, 0.25):
-                for peek in (0.08, 0.03, 0.14, 0.2):
-                    # Protect previews below two thirds of the reference scale,
-                    # while allowing extra room for a long edge or very slim lane.
-                    score = (
-                        shrink * (1 + 0.49 * ratio / nominal * (1 - peek))
-                        + 0.32 * turn
-                        - max(0, nominal * 2 / 3 - ratio)
-                    )
-                    choices.append((score, shrink, turn, ratio, peek))
-    for score, shrink, turn, ratio, peek in sorted(choices, reverse=True):
+        for turn in (78, 72, 68, 64, 60, 58, 54, 50, 46, 42, 38, 34, 30, 26):
+            for peek in (0.32, 0.28, 0.24, 0.20, 0.16, 0.12, 0.08):
+                score = (
+                    shrink
+                    + 0.30 * min(turn, turn_goal) / turn_goal
+                    - 0.55 * abs(peek - 0.26)
+                )
+                choices.append((score, shrink, turn, peek))
+    for score, shrink, turn, peek in sorted(choices, reverse=True):
         if best_score >= score:
             break
         length = limit * shrink
-        d = length * ratio
-        r_in = sample["entry"][3] * sign * turn
-        r_out = sample["exit"][3] * sign * turn
-        offset = d * min(preview_limit(sizes, (r_in, r_out)), peek)
-        for incoming, outgoing in (
-            (0.22, -0.30),
-            (0.15, -0.45),
-            (0.30, -0.32),
-            (0.05, -0.55),
-            (0.38, -0.55),
-            (0.25, -0.2),
-            (0, -0.25),
-        ):
-            ix = x + sign * length * incoming
-            ox = x + sign * length * outgoing
-            stations = {
-                "focus": (x, y, length, 0),
-                "entry": (ix, height + offset, d, r_in),
-                "exit": (ox, -offset, d, r_out),
-            }
-            margin = None if fit else padding
-            if not fit and not clear(stations, size, lane, margin, 12):
-                continue
-            factors = fit(stations) if fit else [1.0] * len(sizes)
-            if (
-                not factors
-                or min(factors) < 0.78
-                or min(factors) * length < min(width, height) * 0.12
-            ):
-                continue
-            value = score * (0.25 * min(factors) + 0.75 * sum(factors) / len(factors))
-            if value <= best_score or (not fit and not clear(stations, size, lane, margin, 120)):
-                continue
-            best_score = value
-            best = dict(stations, scales=factors)
-            if value >= score:
+        offset = length * peek
+        for attempt in range(3):
+            pivot, sx, (r_in, r_out) = circle(x, y, height, offset, turn, sign)
+            safe = min(offset, length * preview_limit(sizes, (r_in, r_out)))
+            if safe >= offset - 1e-6:
                 break
+            offset = safe
+        if min(abs(r_in), abs(r_out)) < 25 or max(abs(r_in), abs(r_out)) > 102:
+            continue
+        if not (lo + length * 0.025 < sx < hi - length * 0.025):
+            continue
+        stations = {
+            "pivot": pivot,
+            "focus": (x, y, length, 0),
+            "entry": (sx, height + offset, length, r_in),
+            "exit": (sx, -offset, length, r_out),
+        }
+        margin = None if fit else padding
+        if not fit and not clear(stations, size, lane, margin, 12):
+            continue
+        factors = fit(stations) if fit else [1.0] * len(sizes)
+        if (
+            not factors
+            or min(factors) < 0.78
+            or min(factors) * length < min(width, height) * 0.12
+        ):
+            continue
+        value = score * (0.25 * min(factors) + 0.75 * sum(factors) / len(factors))
+        if value <= best_score or (
+            not fit and not clear(stations, size, lane, margin, 120)
+        ):
+            continue
+        best_score = value
+        best = dict(stations, scales=factors)
+        if value >= score:
+            break
     if best:
         return best
     raise ValueError(

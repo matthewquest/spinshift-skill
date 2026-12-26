@@ -1,8 +1,8 @@
 # SpinShift
 
-[简体中文](README.zh-CN.md) · Codex skill · 1.0.0-rc.5 preview
+[简体中文](README.zh-CN.md) · Codex skill · 1.0.0-rc.6 preview
 
-**Turn a topic or a file into an editable PowerPoint carousel.** One subject turns out as the next rotates into the same spot. Watch the plates change while the chopsticks stay still.
+**Turn a topic or a file into an editable PowerPoint carousel.** Each subject follows a circular arc from below to the same viewing position, then turns out at the top. Watch the plates change while the chopsticks stay still.
 
 <a href="https://github.com/matthewquest/spinshift-skill/blob/main/docs/sushi.mp4">
   <picture>
@@ -17,7 +17,7 @@
 
 ```text
 Use $skill-installer to install SpinShift from
-https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.5/skills/spinshift
+https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.6/skills/spinshift
 Once installed, mention the default of 10 English slides and ask for my topic.
 Use SpinShift to make a deck from my reply or attachment.
 ```
@@ -53,7 +53,7 @@ When comparing data, keep the numbers side by side as each subject turns into vi
 <details>
 <summary>Have the ZIP already or need help installing?</summary>
 
-- **Local install.** Extract the [SpinShift ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.5/SpinShift-1.0.0-rc.5.zip). Open the extracted folder in Codex. Say “Check and install the spinshift folder here. Preserve any local changes. Once installed, ask for my topic and use SpinShift for my reply.”
+- **Local install.** Extract the [SpinShift ZIP](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.6/SpinShift-1.0.0-rc.6.zip). Open the extracted folder in Codex. Say “Check and install the spinshift folder here. Preserve any local changes. Once installed, ask for my topic and use SpinShift for my reply.”
 - **Skill missing.** Try `$spinshift` in a new chat. If Codex still cannot find it, restart Codex or ask “Check whether SpinShift is installed for this Codex workspace. Skip deck creation.”
 - **Update or remove.** Ask “Check my version and back up my changes before updating SpinShift” or “Remove only SpinShift. Keep my decks.” Verify any customizations are backed up before replacing a previous version.
 

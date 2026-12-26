@@ -11,7 +11,12 @@ from motion import X, keys, order, read, require, resolve, run, scalar, unique, 
 
 
 def pose(page, name):
-    v = view(resolve(page, name))
+    import orbit
+
+    node = resolve(page, name)
+    if orbit.parts(node):
+        return orbit.read(node)[0]
+    v = view(node)
     require("box" in v, name + " needs explicit geometry")
     x, y, w, h = v["box"]
     require(w > 0 and h > 0, name + " needs positive size")
@@ -19,7 +24,13 @@ def pose(page, name):
 
 
 def travel(a, b):
-    return (b[0] - a[0], b[1] - a[1], b[2] / a[2], b[3] / a[3], (b[4] - a[4] + 180) % 360 - 180)
+    return (
+        b[0] - a[0],
+        b[1] - a[1],
+        b[2] / a[2],
+        b[3] / a[3],
+        (b[4] - a[4] + 180) % 360 - 180,
+    )
 
 
 def check(z, cfg, *, adaptive=False):
@@ -31,7 +42,9 @@ def check(z, cfg, *, adaptive=False):
     groups, fixed = cfg.get("captions"), cfg.get("stationary", [])
     axis = cfg.get("entry_axis")
     anchor = cfg.get("caption_anchor", "center")
-    require(anchor in ("center", "left", "right", "independent"), "unknown caption_anchor")
+    require(
+        anchor in ("center", "left", "right", "independent"), "unknown caption_anchor"
+    )
     require("caption_anchor" not in cfg or groups, "caption_anchor needs captions")
     require(type(start) is int and start > 0, "start must be a positive slide number")
     require(isinstance(cast, list) and len(cast) >= 2, "specify at least two subjects")
@@ -39,10 +52,16 @@ def check(z, cfg, *, adaptive=False):
         groups is None or isinstance(groups, list) and len(groups) == len(cast),
         "one caption per subject",
     )
-    require(axis is None or groups and axis in ("x", "y"), "entry_axis needs captions and x or y")
+    require(
+        axis is None or groups and axis in ("x", "y"),
+        "entry_axis needs captions and x or y",
+    )
     require(isinstance(fixed, list), "stationary must be a list")
     require(
-        all(isinstance(n, str) and n.startswith("!!") for n in cast + (groups or []) + fixed),
+        all(
+            isinstance(n, str) and n.startswith("!!")
+            for n in cast + (groups or []) + fixed
+        ),
         "use !! names",
     )
     px, deg, ratio = [
@@ -65,7 +84,9 @@ def check(z, cfg, *, adaptive=False):
             now = info[n - 1]
             require(now.get("transition") == "morph", label + " expected Morph")
             if not adaptive:
-                require(now.get("ms") == info[start].get("ms"), label + " changed duration")
+                require(
+                    now.get("ms") == info[start].get("ms"), label + " changed duration"
+                )
             require(
                 now.get("ms") is not None and int(now["ms"]) > 0,
                 label + " missing positive duration",
@@ -77,7 +98,9 @@ def check(z, cfg, *, adaptive=False):
                 require(names[i - 1] != names[i], label + " repeated " + role)
                 for side, name in (("in", names[i]), ("out", names[i - 1])):
                     key = role + "_" + side
-                    require(name in now.get("matched", []), label + " missing pair " + name)
+                    require(
+                        name in now.get("matched", []), label + " missing pair " + name
+                    )
                     a, b = pose(previous, name), pose(page, name)
                     d = travel(a, b)
                     if role == "subject":
@@ -87,11 +110,16 @@ def check(z, cfg, *, adaptive=False):
                         )
                     if key == "caption_in" and axis:
                         require(
-                            abs(d[1 if axis == "x" else 0]) <= px, label + " off-axis entry " + name
+                            abs(d[1 if axis == "x" else 0]) <= px,
+                            label + " off-axis entry " + name,
                         )
-                        require(abs(d[0 if axis == "x" else 1]) > 0.01, label + " no entry " + name)
                         require(
-                            abs(d[4]) <= deg and max(abs(d[2] - 1), abs(d[3] - 1)) <= ratio,
+                            abs(d[0 if axis == "x" else 1]) > 0.01,
+                            label + " no entry " + name,
+                        )
+                        require(
+                            abs(d[4]) <= deg
+                            and max(abs(d[2] - 1), abs(d[3] - 1)) <= ratio,
                             label + " caption tilts or rescales " + name,
                         )
                     focus = b if side == "in" else a
@@ -101,7 +129,10 @@ def check(z, cfg, *, adaptive=False):
                         if anchor == "independent":
                             point = ()
                         else:
-                            point = (focus[0] + (-0.5 if anchor == "left" else 0.5) * focus[2],)
+                            point = (
+                                focus[0]
+                                + (-0.5 if anchor == "left" else 0.5) * focus[2],
+                            )
                     ref = reference.setdefault(role + "_focus", point)
                     require(
                         all(abs(x - y) <= px for x, y in zip(ref, point)),
@@ -110,7 +141,10 @@ def check(z, cfg, *, adaptive=False):
                     if not adaptive:
                         base = reference.setdefault(key, d)
                         for metric, x, y, tol in zip(
-                            ("dx", "dy", "sx", "sy", "angle"), d, base, (px, px, ratio, ratio, deg)
+                            ("dx", "dy", "sx", "sy", "angle"),
+                            d,
+                            base,
+                            (px, px, ratio, ratio, deg),
                         ):
                             require(
                                 abs(x - y) <= tol,
@@ -126,10 +160,32 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("deck", type=Path)
     parser.add_argument("sequence", type=Path)
+    parser.add_argument(
+        "--require-orbit",
+        action="store_true",
+        help="Check the native orbit, including partial edits",
+    )
     args = parser.parse_args()
     try:
-        cfg = json.loads(args.sequence.read_text(encoding="utf-8-sig"), object_pairs_hook=unique)
+        cfg = json.loads(
+            args.sequence.read_text(encoding="utf-8-sig"), object_pairs_hook=unique
+        )
         with zipfile.ZipFile(args.deck) as z:
-            print(json.dumps(check(z, cfg), ensure_ascii=False, indent=2))
-    except (OSError, ValueError, KeyError, TypeError, zipfile.BadZipFile, X.XMLSyntaxError) as exc:
+            result = check(z, cfg)
+            if args.require_orbit:
+                import orbit
+
+                parts = order(z)[result["first"] - 1 : result["last"]]
+                result["radius_px"] = round(
+                    orbit.verify_span(z, parts, cfg["subjects"]), 2
+                )
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        zipfile.BadZipFile,
+        X.XMLSyntaxError,
+    ) as exc:
         sys.exit(f"carousel: {exc}")
