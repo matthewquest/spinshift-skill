@@ -19,10 +19,13 @@ RUNTIME_FILES = [
     "scripts/motion.py",
     "scripts/carousel.py",
     "scripts/turntable.py",
+    "scripts/reading.py",
+    "scripts/text_layout.py",
     "scripts/placement.py",
     "scripts/orbit.py",
     "scripts/continuity.py",
     "scripts/outline.py",
+    "scripts/whole.py",
     "references/handoff.json",
     "scripts/sweep.py",
     *(

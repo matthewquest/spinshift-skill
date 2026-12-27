@@ -160,6 +160,31 @@ class State(NamedTuple):
     artwork: list
 
 
+def picture_pose(fill, pose):
+    """Check direct image opacity and locate the stretched pixels within the frame."""
+    def fraction(value):
+        return float(value[:-1]) / 100 if value.endswith("%") else int(value) / 100000
+
+    blip = fill.find(A + "blip")
+    m.require(blip is not None, "missing carousel picture")
+    for effect in blip:
+        if effect.tag in (A + "alphaModFix", A + "alphaRepl"):
+            key = "amt" if effect.tag == A + "alphaModFix" else "a"
+            m.require(
+                fraction(effect.get(key, "100000")) > 0,
+                "fully transparent carousel picture",
+            )
+    rect = fill.find(A + "stretch/" + A + "fillRect")
+    if rect is None:
+        return pose
+    # A negative inset cannot expose pixels beyond the original picture frame.
+    left, top, right, bottom = (max(0, fraction(rect.get(k, "0"))) for k in "ltrb")
+    m.require(left + right < 1 and top + bottom < 1, "empty picture fill rectangle")
+    x, y, w, h, angle = pose
+    dx, dy = orbit.rotate(w * (left - right) / 2, h * (top - bottom) / 2, angle)
+    return x + dx, y + dy, w * (1 - left - right), h * (1 - top - bottom), angle
+
+
 def snapshot(z, part, screen, digests, incoming):
     page = m.read(z, part)
     if incoming:
@@ -193,7 +218,13 @@ def snapshot(z, part, screen, digests, incoming):
             "hidden or separately animated artwork " + name,
         )
         pose, pivot, arm, size = orbit.read(node)
-        gap = placement.gap((*pose[:4], math.radians(pose[4])), screen)
+        bounds = pose
+        child = orbit.body(node)
+        if m.kind(child) == "pic":
+            fill = child.getparent().getparent().find(P + "blipFill")
+            m.require(fill is not None, "missing carousel picture fill")
+            bounds = picture_pose(fill, pose)
+        gap = placement.gap((*bounds[:4], math.radians(bounds[4])), screen)
         props = group.find(P + "grpSpPr")
         effects = [m.fingerprint(e) for e in props if e.tag != A + "xfrm"]
         result[name] = State(
@@ -208,6 +239,8 @@ def verify(z, files, cast):
     w, h = (int(dims.get(k)) / 9525 for k in ("cx", "cy"))
     screen = (w / 2, h / 2, w, h, 0)
     digests = {}
+    crossings = 0
+    margin = min(w, h) * 0.012
     left = snapshot(z, files[0], screen, digests, False)
     for i in range(len(files) - 1):
         right = snapshot(z, files[i + 1], screen, digests, True)
@@ -241,12 +274,20 @@ def verify(z, files, cast):
             if pitch is None:
                 pitch = angle
             m.require(abs(angle - pitch) < 0.01, label + "unequal wheel step " + name)
+        # Also enforce both previews on two-slide spans, which have no outer pair.
+        m.require(
+            left[cast[i + 1]].gap < -margin and right[cast[i]].gap < -margin,
+            label + "off-stage or negligible carousel preview",
+        )
         if i:
-            m.require(
-                right[cast[i - 1]].gap > 0, label + "previous subject still on canvas"
-            )
+            previous = cast[i - 1]
+            m.require(left[previous].gap < -margin, label + "missing upper preview")
+            m.require(right[previous].gap > 0, label + "previous subject still on canvas")
+            crossings += 1
         if i + 2 < len(cast):
-            m.require(
-                left[cast[i + 2]].gap > 0, label + "next subject already on canvas"
-            )
+            upcoming = cast[i + 2]
+            m.require(left[upcoming].gap > 0, label + "next subject already on canvas")
+            m.require(right[upcoming].gap < -margin, label + "missing lower preview")
+            crossings += 1
         left = right
+    return crossings

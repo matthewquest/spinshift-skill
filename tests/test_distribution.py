@@ -1,6 +1,7 @@
 """Exercise the actual user ZIP and the installed folder outside the repository."""
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -56,10 +57,24 @@ class DistributionTests(unittest.TestCase):
         self.assertTrue(result["native_write"])
         version = result["version"]
         self.assertEqual(self.archive.stem, f"SpinShift-{version}")
+        # Local previews can be tested before the public tag exists. Both
+        # install paths must still refer to the same documented release.
+        releases = set()
         for readme in ("README.md", "README.zh-CN.md"):
             page = (REPO / readme).read_text(encoding="utf-8")
-            self.assertIn(f"/tree/v{version}/skills/spinshift", page)
-            self.assertIn(f"/releases/download/v{version}/{self.archive.name}", page)
+            header = page.splitlines()[2]
+            versions = re.findall(r"\d+\.\d+\.\d+(?:-rc\.\d+)?", header)
+            self.assertEqual(versions[0], version)
+            if "local preview" not in header and "本地候选版" not in header:
+                self.assertEqual(versions, [version])
+            published = versions[-1]
+            releases.add(published)
+            self.assertIn(f"/tree/v{published}/skills/spinshift", page)
+            self.assertIn(
+                f"/releases/download/v{published}/SpinShift-{published}.zip", page
+            )
+
+        self.assertEqual(len(releases), 1)
 
     def test_damaged_install_reports_missing_runtime_resource(self):
         missing = "references/handoff.json"

@@ -195,7 +195,7 @@ def check(page, name, reference, label):
     return pose
 
 
-def verify_span(z, files, cast):
+def verify_span(z, files, cast, *, metrics=None):
     """Validate the saved motion geometry of a whole deck or an approved span."""
     slides = len(files)
     reference = {}
@@ -216,5 +216,7 @@ def verify_span(z, files, cast):
             )
     import continuity
 
-    continuity.verify(z, files, cast)
+    crossings = continuity.verify(z, files, cast)
+    if metrics is not None:
+        metrics["edge_moves"] = crossings
     return math.hypot(*reference["arm"])

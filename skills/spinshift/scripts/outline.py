@@ -55,7 +55,7 @@ def fingerprint(z, part, node):
     return hashlib.sha256(payload).digest(), state
 
 
-def analyse(payload):
+def analyse(payload, *, measure=False):
     try:
         import cv2 as cv
         import numpy as np
@@ -72,7 +72,14 @@ def analyse(payload):
         w, h = im.size
         m.require(
             im.format in ("JPEG", "PNG")
-            and im.mode in ("RGB", "L")
+            and (
+                im.mode in ("RGB", "L")
+                or (
+                    measure
+                    and im.mode in ("RGBA", "LA")
+                    and im.getchannel("A").getextrema() == (255, 255)
+                )
+            )
             and "transparency" not in im.info
             and im.getexif().get(274, 1) == 1,
             "use upright opaque RGB or grayscale JPEG/PNG. Keep existing transparency intact",
@@ -252,7 +259,113 @@ def apply(z, part, page, items, write):
             )
 
 
-def existing(deck, cast, profiles):
+def foreground(z, part, node):
+    """Read a plain picture's visible pixels without changing its frame or clipping it."""
+    if m.kind(node) != "pic":
+        return None
+    try:
+        import numpy as np
+        from PIL import Image
+    except (ImportError, OSError):
+        return None
+    try:
+        payload, fill, sp = embedded(z, part, node)
+        eligible(node, fill, sp)
+        with Image.open(io.BytesIO(payload)) as im:
+            if im.width * im.height > 32_000_000 or im.getexif().get(274, 1) != 1:
+                return None
+            shape = None
+            alpha = im.getchannel("A") if "A" in im.getbands() else None
+            extrema = alpha.getextrema() if alpha is not None else (255, 255)
+            if extrema != (255, 255):
+                # Check the source first. Downsampling alone can erase fine details.
+                if extrema[1] < 12:
+                    return {"empty": True}
+                alpha.thumbnail((192, 192))
+                mask = np.asarray(alpha) >= 12
+            else:
+                # Only measure confidently isolated subjects. A photo, poster or
+                # multi-part layout keeps its full rectangle. Never strip a matte.
+                # Some opaque PNGs store a uniformly solid alpha channel.
+                shape = analyse(payload, measure=True)
+                import cv2 as cv
+
+                contour = np.asarray(shape["points"], dtype="int32")
+                _, _, cw, ch = cv.boundingRect(contour)
+                # Flat rectangular plates (posters, book covers) retain their
+                # corners for collision checks even on a light surround.
+                rectangular = cv.contourArea(contour) >= 0.90 * cw * ch
+                im.thumbnail((192, 192))
+                rgb = np.asarray(im.convert("RGB"), dtype="int16")
+                border = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]))
+                ground = np.median(border, axis=0)
+                if np.percentile(abs(border - ground), 95) > 18:
+                    return None
+                mask = np.max(abs(rgb - ground), axis=2) > 36
+                if rectangular:
+                    shape = None
+        y, x = np.nonzero(mask)
+        if not x.size:
+            return None
+        h, w = mask.shape
+        return {
+            "points": ((x + 0.5) / w - 0.5, (y + 0.5) / h - 0.5),
+            "matte": shape,
+        }
+    except (ValueError, TypeError, OSError, AttributeError, Image.DecompressionBombError):
+        return None
+
+
+def exposure(data, pose, canvas):
+    """Count only foreground pixels, including at the corners of mirrored slides."""
+    if not data:
+        return 1.0
+    if data.get("empty"):
+        return 0.0
+    from whole import coverage
+
+    return coverage(data["points"], pose, canvas)
+
+
+def focus_inside(z, part, node, pose, canvas):
+    """Allow transparent margins outside the frame, never trim the visible artwork."""
+    x, y, w, h, _ = pose
+
+    def inside(x0, y0, x1, y1):
+        return min(x0, y0, canvas[0] - x1, canvas[1] - y1) >= -0.01
+
+    left, top = x - w / 2, y - h / 2
+    if inside(left, top, left + w, top + h):
+        return True
+    if m.kind(node) != "pic":
+        return False
+    payload, fill, sp = embedded(z, part, node)
+    # Native vector artwork has no raster alpha bounds. Leave the outside margin
+    # for the required visual check instead of treating the whole SVG as opaque.
+    if b"<svg" in payload[:512] and b"http://www.w3.org/2000/svg" in payload[:512]:
+        return None
+    try:
+        from PIL import Image
+    except (ImportError, OSError):
+        return None
+    try:
+        eligible(node, fill, sp)
+        with Image.open(io.BytesIO(payload)) as im:
+            if im.width * im.height > 32_000_000 or "A" not in im.getbands():
+                return False
+            box = im.getchannel("A").getbbox()
+            if box is None:
+                return False
+            x0, y0, x1, y1 = box
+            return inside(
+                left + w * x0 / im.width, top + h * y0 / im.height,
+                left + w * x1 / im.width, top + h * y1 / im.height,
+            )
+    except (ValueError, OSError, AttributeError, Image.DecompressionBombError):
+        return False
+
+
+def existing(deck, cast, profiles, ink=None):
     """Measure existing alpha or polygon masks without editing or cropping any art."""
     try:
         import cv2 as cv
@@ -268,6 +381,11 @@ def existing(deck, cast, profiles):
             node = m.resolve(m.read(z, part), name)
             if m.kind(node) != "pic":
                 continue
+            if ink is not None:
+                ink[i] = foreground(z, part, node)
+                if ink[i] and ink[i].get("matte"):
+                    profiles[i] = dict(ink[i]["matte"], opaque=True)
+                    continue
             try:
                 payload, fill, sp = embedded(z, part, node)
                 path = sp.find(A + "custGeom/" + A + "pathLst/" + A + "path")

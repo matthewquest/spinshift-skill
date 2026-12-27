@@ -154,3 +154,81 @@ class TestOutline(unittest.TestCase):
             script="motion.py",
             error="image changed",
         )
+
+    def padded_case(self, alpha=False):
+        case = self.stage()
+        y, x = np.ogrid[-150:151, -150:151]
+        d = (x / 73) ** 2 + (y / 127) ** 2
+        ring = (d > 0.6) & (d < 1)
+        image = Image.fromarray(np.where(ring, 28, 248).astype("uint8"))
+        if alpha:
+            image.putalpha(Image.fromarray(ring.astype("uint8") * 255))
+        blob = io.BytesIO()
+        image.save(blob, "PNG")
+
+        def change(parts):
+            for i in (1, 2):
+                parts[f"ppt/media/art{i}.png"] = blob.getvalue()
+
+        case.rewrite(case.source, change)
+        return case
+
+    def test_white_margins_never_count_as_visible_artwork(self):
+        import whole
+
+        c = self.padded_case()
+        c.plan = c.command(
+            "plan", c.sequence, "--deck", c.source, "--focus", "350", "360", "535",
+            "--lane", "0", "660",
+        )
+        self.assertFalse(any("outlines" in row for row in c.plan.values()))
+        c.build()
+        c.command("deliver", c.scene, c.sequence, "--slides", "2", "--out", c.final)
+        rows = whole.inspect_deck(c.final, c.sequence, ring=True)
+        self.assertTrue(all(not r["review"] for r in rows), rows)
+        self.assertTrue(all(min(r["preview_fraction"].values()) >= 0.03 for r in rows))
+
+    def test_rectangle_only_draft_is_rechecked_against_actual_pixels(self):
+        c = self.padded_case()
+        # A plan made without an image cannot know how much white padding it has.
+        c.plan = c.command(
+            "plan", c.sequence, "--focus", "350", "360", "535", "--lane", "0", "660"
+        )
+        c.build()
+        c.command(
+            "deliver", c.scene, c.sequence, "--slides", "2", "--out", c.final,
+            error="little or no foreground",
+        )
+
+    def test_only_transparent_pixels_may_overhang_at_focus(self):
+        c = self.padded_case(alpha=True)
+        import motion
+        with ZipFile(c.source) as z:
+            part = motion.order(z)[0]
+            node = motion.resolve(motion.read(z, part), c.names[0])
+            for x, expected in ((350, True), (120, False)):
+                self.assertIs(
+                    outline.focus_inside(z, part, node, (x, 360, 720, 420, 0), (1280, 720)),
+                    expected,
+                )
+
+    def test_nearly_transparent_image_does_not_count_as_a_preview(self):
+        import motion
+
+        c = self.stage()
+        for alpha in (0, 1, 11, 12, 255):
+            with self.subTest(alpha=alpha):
+                blob = io.BytesIO()
+                im = Image.open(io.BytesIO(self.image())).convert("RGBA")
+                im.putalpha(alpha)
+                im.save(blob, "PNG")
+                c.rewrite(
+                    c.source,
+                    lambda parts: parts.update({"ppt/media/art1.png": blob.getvalue()}),
+                )
+                with ZipFile(c.source) as z:
+                    part = motion.order(z)[0]
+                    node = motion.resolve(motion.read(z, part), c.names[0])
+                    data = outline.foreground(z, part, node)
+                    fraction = outline.exposure(data, (350, 360, 230, 160, 0), (1280, 720))
+                    self.assertEqual(fraction, 0.0 if alpha < 12 else 1.0)

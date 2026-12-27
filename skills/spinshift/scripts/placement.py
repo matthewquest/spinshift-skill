@@ -117,7 +117,31 @@ def preview_limit(sizes, angles):
     )
 
 
-def fit_outlines(sizes, profiles, padding, lane, height):
+def visual_scales(hulls, ink):
+    """Match centered, isolated artwork by visible long edge, within the frame cap."""
+    import cv2 as cv
+    import numpy as np
+
+    edges = {}
+    for i, hull in enumerate(hulls):
+        if not ink or not ink[i] or ink[i].get("empty"):
+            continue  # Custom frames and explicit outlines keep their sizing.
+        lo, hi = hull.min(axis=0), hull.max(axis=0)
+        edge = max(hi - lo)
+        area = cv.contourArea(hull.astype("float32"))
+        box = np.prod(hi - lo)
+        # Ignore small or off-center marks, slivers and rectangular covers.
+        if (
+            edge >= 0.60
+            and max(abs((hi + lo) / 2)) <= 0.10
+            and 0.25 * box < area < 0.90 * box
+        ):
+            edges[i] = edge
+    target = min(edges.values(), default=1.0)
+    return [float(target / edges[i]) if i in edges else 1.0 for i in range(len(hulls))]
+
+
+def fit_outlines(sizes, profiles, padding, lane, height, ink=None):
     """Project measured silhouettes on a separating axis through the whole handoff.
 
     Sample the actual rotating radii of both objects. Bound the projected
@@ -143,6 +167,19 @@ def fit_outlines(sizes, profiles, padding, lane, height):
                 * [w / max(w, h) / 2, h / max(w, h) / 2]
             )
 
+    # Opaque pictures have two boundaries. Their backgrounds may meet, but
+    # neither picture's rectangular backing may cover the other subject.
+    frames = [
+        np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]) * [w, h] / (2 * max(w, h))
+        if data and data.get("opaque") else hull
+        for (w, h), data, hull in zip(sizes, profiles, hulls)
+    ]
+    # Scale both boundaries before testing the sweep. Never enlarge a frame
+    # after the collision, reading lane or edge checks have run.
+    weights = visual_scales(hulls, ink)
+    hulls = [hull * weight for hull, weight in zip(hulls, weights)]
+    frames = [frame * weight for frame, weight in zip(frames, weights)]
+    matte = any(d and d.get("opaque") for d in profiles)
     t = np.linspace(0, 1, 121)
 
     def fit(stations):
@@ -173,6 +210,10 @@ def fit_outlines(sizes, profiles, padding, lane, height):
         )
         # Stay conservative for artwork that lies entirely on one side of its frame.
         reach = np.maximum(old, 0) + np.maximum(new, 0)
+        if matte:
+            old_box = extent(theta - np.radians(rb) * t, frames[:-1]) * big
+            new_box = extent(theta + math.pi - np.radians(ra) * (1 - t), frames[1:]) * big
+            reach = np.maximum(reach, np.maximum(old_box + new, old + new_box))
         pairs = np.minimum(
             1, ((distance - padding) / np.maximum(reach, 0.00001)).min(axis=1)
         )
@@ -183,8 +224,8 @@ def fit_outlines(sizes, profiles, padding, lane, height):
         for center, angle, progress in ((incoming[0], ra, 1 - t), (outgoing[0], rb, t)):
             radians = math.radians(angle) * progress
             length = (big + (small - big) * progress) * scales[:, None]
-            if np.any(center + extent(-radians, hulls) * length > lane[1]) or np.any(
-                center - extent(math.pi - radians, hulls) * length < lane[0]
+            if np.any(center + extent(-radians, frames) * length > lane[1]) or np.any(
+                center - extent(math.pi - radians, frames) * length < lane[0]
             ):
                 return None
         for hull, scale in zip(hulls, scales):
@@ -200,10 +241,10 @@ def fit_outlines(sizes, profiles, padding, lane, height):
                     return None
         return scales.tolist()
 
-    return fit
+    return fit, weights
 
 
-def edges_clear(stations, factors, sizes, width, height):
+def edges_clear(stations, factors, sizes, width, height, ink=None):
     """Check rotated corners at both the visible and fully hidden stops."""
     screen = (width / 2, height / 2, width, height, 0)
     focus = stations["focus"]
@@ -220,13 +261,20 @@ def edges_clear(stations, factors, sizes, width, height):
                 separation = gap(box, screen)
                 if step == 1 and separation >= -min(width, height) * 0.012:
                     return False
+                if step == 1 and ink and ink[j]:
+                    import outline
+
+                    pose = (*center, w * scale, h * scale, angle)
+                    if outline.exposure(ink[j], pose, (width, height)) < 0.06:
+                        return False
                 if step == 2 and separation <= 0.01:
                     return False
     return True
 
 
 def arrange(
-    sizes, canvas, focus, sample, mirror=False, lane=None, spacing=None, profiles=None
+    sizes, canvas, focus, sample, mirror=False, lane=None, spacing=None,
+    profiles=None, ink=None, *, normalize=True,
 ):
     """Fit a legible main subject, with visibly staged incoming and exiting copies."""
     width, height = dimensions(canvas)
@@ -255,11 +303,11 @@ def arrange(
     turn_goal = abs(sample["exit"][3] - sample["focus"][3])
     # Score the entire handoff. A slightly smaller main object can leave
     # substantially more of its successor visible without reducing the turn.
-    fit = (
-        fit_outlines(sizes, profiles, padding, lane, height)
-        if profiles and any(profiles)
-        else None
-    )
+    fit, weights = None, [1.0] * len(sizes)
+    if profiles and any(profiles):
+        fit, weights = fit_outlines(
+            sizes, profiles, padding, lane, height, ink if normalize else None
+        )
     best = None
     best_score = -1
     choices = []
@@ -311,16 +359,15 @@ def arrange(
         margin = None if fit else padding
         if not fit and not clear(stations, size, lane, margin, 12):
             continue
-        factors = fit(stations) if fit else [1.0] * len(sizes)
-        if (
-            not factors
-            or min(factors) < 0.78
-            or min(factors) * length < min(width, height) * 0.12
-        ):
+        scales = fit(stations) if fit else weights
+        if not scales or min(scales) < 0.78:
             continue
-        if not edges_clear(stations, factors, sizes, width, height):
+        factors = [s * w for s, w in zip(scales, weights)]
+        if min(factors) * length < min(width, height) * 0.12:
             continue
-        value = score * (0.25 * min(factors) + 0.75 * sum(factors) / len(factors))
+        if not edges_clear(stations, factors, sizes, width, height, ink):
+            continue
+        value = score * (0.25 * min(scales) + 0.75 * sum(scales) / len(scales))
         if value <= best_score or (
             not fit and not clear(stations, size, lane, margin, 120)
         ):
@@ -331,6 +378,12 @@ def arrange(
             break
     if best:
         return best
+    if min(weights) < 1:
+        # A tight layout may need the original framing to expose both previews.
+        return arrange(
+            sizes, canvas, focus, sample, mirror, (lo, hi), spacing, profiles, ink,
+            normalize=False,
+        )
     raise ValueError(
         "No clear carousel path in the available space. Move the focus away from an edge, widen the lane or change the composition."
     )

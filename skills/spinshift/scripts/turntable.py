@@ -14,12 +14,14 @@ import motion as m
 import orbit
 import outline
 import placement
+import reading
 
 PROFILE = Path(__file__).resolve().parents[1] / "references" / "handoff.json"
 
 
 def subjects(cfg):
     m.require(isinstance(cfg, dict) and cfg.get("start", 1) == 1, "start at the cover")
+    carousel.check_framing(cfg)
     cast = cfg.get("subjects")
     m.require(
         isinstance(cast, list) and len(cast) >= 2,
@@ -95,10 +97,11 @@ def plan(
     )
     sizes = [placement.dimensions(q) for q in sizes]
     profiles = [outlines.get(str(i), {}).get(n) for i, n in enumerate(cast, 1)]
+    ink = [None] * len(cast)
     if deck:
-        profiles = outline.existing(deck, cast, profiles)
+        profiles = outline.existing(deck, cast, profiles, ink)
     stations = placement.arrange(
-        sizes, canvas or [1280, 720], focus, sample, mirror, lane, gap, profiles
+        sizes, canvas or [1280, 720], focus, sample, mirror, lane, gap, profiles, ink
     )
     pivot = stations["pivot"]
     diameter = 2 * math.dist(pivot, (x, y)) + stations["focus"][2] * 1.04 + 2
@@ -149,6 +152,8 @@ def plan(
         if i:
             row["expect"] = cast[max(0, i - 2) : i + 2]
         result[str(i + 1)] = row
+    if deck:
+        reading.plan(deck, result, cfg, canvas, focus)
     return result
 
 
@@ -185,6 +190,8 @@ def verify(z, cfg, slides):
     m.check_playback(z, info, visible=slides)
     directions = {}
     pictures = {}
+    foreground = {}
+    review = []
     for i, name in enumerate(cast):
         page = m.read(z, files[i])
         for index in range(max(0, i - 1), min(slides, i + 2)):
@@ -232,11 +239,28 @@ def verify(z, cfg, slides):
                     and min(x + rx, w - x + rx, y + ry, h - y + ry) >= margin,
                     f"slide {i + 1}: expose a recognizable preview of {n}",
                 )
+                if index not in foreground:
+                    foreground[index] = outline.foreground(z, files[i], ref)
+                m.require(
+                    outline.exposure(
+                        foreground[index], (x, y, bw, bh, angle), (w, h)
+                    ) >= 0.03,
+                    f"slide {i + 1}: little or no foreground in the preview of {n}",
+                )
             if n == name:
                 m.require(
                     0 <= x <= w and 0 <= y <= h and max(bw, bh) >= min(w, h) * 0.12,
                     f"slide {i + 1} needs a visible main subject",
                 )
+                inside = outline.focus_inside(
+                    z, files[i], ref, (x, y, bw, bh, angle), (w, h)
+                )
+                m.require(
+                    inside is not False,
+                    f"slide {i + 1}: leave the entire focal object inside the frame",
+                )
+                if inside is None:
+                    review.append(f"slide {i + 1}: inspect the focal picture's visible bounds")
                 scale = min(bw, bh)
         if i == 0:
             continue
@@ -260,24 +284,81 @@ def verify(z, cfg, slides):
                 directions.setdefault(key, turn) * turn > 0,
                 row["pair"] + " reversed turn",
             )
-    radius = orbit.verify_span(z, files, cast)
+    metrics = {}
+    radius = orbit.verify_span(z, files, cast, metrics=metrics)
     return {
+        **reading.verify(z, files, set(cast), (w, h)),
         "circular_handoffs": slides - 1,
         "continuous_handoffs": slides - 1,
-        "edge_moves": 2 * (slides - 2),
+        "edge_moves": metrics["edge_moves"],
         "radius_px": round(radius, 2),
         "slides": slides,
         "handoffs": len(audit["pairs"]),
         "purposes_recorded": purposes(cfg, slides),
+        **({"review": review} if review else {}),
         "scope": "Review meaning, visual quality and playback separately.",
     }
 
 
-def deliver(src, cfg, slides, out):
+def track(z, files, cast):
+    """Use the saved axis, stops and timings, independent of product names and size."""
+    size = m.read(z, "ppt/presentation.xml").find(m.P + "sldSz")
+    info, _ = m.run(z, {})
+    rows = []
+    for i, part in enumerate(files):
+        page = m.read(z, part)
+        focus, pivot, _, _ = orbit.read(m.resolve(page, cast[i]))
+        neighbor = cast[i + 1] if i + 1 < len(files) else cast[i - 1]
+        edge = carousel.pose(page, neighbor)
+        # Incoming Morph duration and the advance settings for leaving this slide
+        # are independent. An omitted auto time differs from immediate advance.
+        slide = info[i]
+        ms, delay = slide.get("ms"), slide.get("auto_ms")
+        click = slide.get("click", "1").lower()
+        m.require(click in ("1", "true", "on", "0", "false", "off"), "invalid advClick")
+        timing = (
+            int(ms) if ms is not None else None,
+            click in ("1", "true", "on"),
+            int(delay) if delay is not None else None,
+        )
+        angle = math.remainder(edge[4], 360)
+        rows.append((*pivot, *focus[:2], *edge[:2], angle, timing))
+    return (size.get("cx"), size.get("cy")), rows
+
+
+def match_motion(z, cast, reference):
+    """Reject accidental motion changes when revising artwork on the same slides."""
+    canvas, current = track(z, m.order(z), cast)
+    with zipfile.ZipFile(reference) as ref:
+        files = m.order(ref)
+        m.require(len(files) == len(cast), "motion reference needs the same slide count")
+        names = []
+        for part in files:
+            candidates = [
+                node.get("name")
+                for node in m.nodes(m.read(ref, part))
+                if orbit.parts(node) and abs(math.remainder(orbit.read(node)[0][4], 360)) < 0.01
+            ]
+            m.require(len(candidates) == 1, "expected one focal orbit per reference slide")
+            names.append(candidates[0])
+        orbit.verify_span(ref, files, names)
+        ref_canvas, expected = track(ref, files, names)
+    m.require(canvas == ref_canvas, "motion reference needs the same canvas")
+    for i, (a, b) in enumerate(zip(current, expected), 1):
+        m.require(
+            all(abs(x - y) < 0.01 for x, y in zip(a[:-1], b[:-1])) and a[-1] == b[-1],
+            f"slide {i}: pivot, focus, step, duration or advance differs from the motion reference",
+        )
+
+
+def deliver(src, cfg, slides, out, *, reference=None):
     m.require(src.suffix.lower() == out.suffix.lower() == ".pptx", "use .pptx files")
     data = src.read_bytes()
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         report = verify(z, cfg, slides)
+        if reference is not None:
+            match_motion(z, cfg["subjects"], reference)
+            report["matched_motion"] = True
     with out.open("xb") as stream:
         try:
             stream.write(data)
@@ -323,6 +404,10 @@ if __name__ == "__main__":
     release.add_argument("deck", type=Path)
     release.add_argument("sequence", type=Path)
     release.add_argument("--slides", type=int, required=True)
+    release.add_argument(
+        "--match-motion", type=Path, metavar="APPROVED.pptx",
+        help="keep a previously reviewed carousel track and timings when changing artwork",
+    )
     release.add_argument("--out", type=Path, required=True)
     args = cli.parse_args()
     try:
@@ -342,7 +427,7 @@ if __name__ == "__main__":
                 isolate=args.isolate,
             )
             if args.action == "plan"
-            else deliver(args.deck, cfg, args.slides, args.out)
+            else deliver(args.deck, cfg, args.slides, args.out, reference=args.match_motion)
         )
         print(json.dumps(result, indent=2, allow_nan=False))
     except (

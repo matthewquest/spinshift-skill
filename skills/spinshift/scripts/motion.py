@@ -388,7 +388,7 @@ def group(page, name, refs, write):
 def name_objects(page, spec, write):
     keys(
         spec,
-        "rename groups poses transition loops replace_transition replace_timing expect stationary outlines orbit",
+        "rename groups poses transition loops replace_transition replace_timing expect stationary outlines orbit reading",
     )
     rename = spec.get("rename", {})
     if write:
@@ -549,6 +549,10 @@ def run(z, plan, write=False, detail=False):
                     import continuity
 
                     media = continuity.stage(z, files, plan, page, i, changed)
+                if write and spec.get("reading"):
+                    import reading
+
+                    reading.stage(z, files, plan, page, i)
                 patch(page, spec, write)
                 if spec.get("outlines"):
                     import outline

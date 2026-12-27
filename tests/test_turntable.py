@@ -109,6 +109,76 @@ class TestTurntable(unittest.TestCase):
             error=error,
         )
 
+    def test_legacy_framing_never_changes_the_carousel(self):
+        for value in ("preview", "whole"):
+            self.configure(framing=value)
+            plan = self.command("plan", self.sequence, "--focus", "350", "355", "662")
+            self.assertEqual(plan, self.plan)
+        self.build()
+        self.assertEqual(self.deliver()["edge_moves"], 16)
+
+    def test_invisible_neighbors_fail_full_and_two_slide_checks(self):
+        # Valid native groups, one pivot, equal steps, but both neighbors parked outside.
+        self.configure(framing="whole")
+        for i, page in enumerate(self.plan.values()):
+            orbit = page["orbit"]
+            orbit.update(pivot=[-550, 355], diameter=2600)
+            for group in (page["poses"], orbit["edges"]):
+                for name, pose in group.items():
+                    angle = 60 * (self.names.index(name) - i)
+                    t = math.radians(angle)
+                    x, y = -550 + 900 * math.cos(t), 355 + 900 * math.sin(t)
+                    _, _, w, h = pose["box"]
+                    pose.update(box=[x - w / 2, y - h / 2, w, h], angle=angle)
+        self.build()
+        self.deliver(error="off-stage subject")
+        self.configure(start=4, subjects=self.names[3:5])
+        self.command(
+            self.scene, self.sequence, "--require-orbit", script="carousel.py",
+            error="off-stage or negligible carousel preview",
+        )
+
+    def test_complete_focus_still_required(self):
+        for page in self.plan.values():
+            page["orbit"]["pivot"][0] -= 200
+            for group in (page["poses"], page["orbit"]["edges"]):
+                for pose in group.values():
+                    pose["box"][0] -= 200
+        self.build()
+        self.deliver(error="entire focal object")
+
+    def test_match_motion_allows_new_art_sizes_but_rejects_drift(self):
+        self.build()
+        ref = self.root / "approved.pptx"
+        self.scene.rename(ref)
+        for page in self.plan.values():
+            for group in (page["poses"], page["orbit"]["edges"]):
+                for pose in group.values():
+                    x, y, w, h = pose["box"]
+                    pose["box"] = [x + 2, y + 2, w - 4, h - 4]
+        self.build()
+        args = (
+            "deliver", self.scene, self.sequence, "--slides", "10",
+            "--out", self.final, "--match-motion", ref,
+        )
+        self.assertTrue(self.command(*args)["matched_motion"])
+        self.final.rename(self.root / "resized.pptx")
+        for change in ("timing", "pivot"):
+            self.scene.rename(self.root / (change + ".pptx"))
+            if change == "timing":
+                self.plan["5"]["transition"]["ms"] += 50
+            else:
+                self.plan = self.command("plan", self.sequence, "--focus", "360", "355", "662")
+            self.build()
+            self.command(*args, error="differs from the motion reference")
+
+    def test_unknown_framing_is_not_silently_ignored(self):
+        cfg = json.loads(self.sequence.read_text())
+        cfg["framing"] = "clip"
+        self.sequence.write_text(json.dumps(cfg))
+        self.command("plan", self.sequence, "--focus", "340", "360", "508",
+                     error="framing must be preview or whole")
+
     def test_reference_and_delivery(self):
         first = self.plan["1"]["poses"]
         fx, fy, w, h = first[self.names[0]]["box"]

@@ -33,11 +33,18 @@ def travel(a, b):
     )
 
 
+def check_framing(cfg):
+    """Legacy values describe the source artwork. Both require visible previews."""
+    value = cfg.get("framing", "preview")
+    require(value in ("preview", "whole"), "framing must be preview or whole")
+
+
 def check(z, cfg, *, adaptive=False):
     keys(
         cfg,
-        "start subjects captions stationary entry_axis caption_anchor px degrees ratio sizes purposes",
+        "start subjects captions stationary entry_axis caption_anchor px degrees ratio sizes purposes framing",
     )
+    check_framing(cfg)
     start, cast = cfg.get("start", 1), cfg["subjects"]
     groups, fixed = cfg.get("captions"), cfg.get("stationary", [])
     axis = cfg.get("entry_axis")
@@ -85,7 +92,8 @@ def check(z, cfg, *, adaptive=False):
             require(now.get("transition") == "morph", label + " expected Morph")
             if not adaptive:
                 require(
-                    now.get("ms") == info[start].get("ms"), label + " changed duration"
+                    int(now.get("ms") or 0) == int(info[start].get("ms") or 0),
+                    label + " changed duration",
                 )
             require(
                 now.get("ms") is not None and int(now["ms"]) > 0,
@@ -156,6 +164,66 @@ def check(z, cfg, *, adaptive=False):
     return {"first": start, "last": end, "pairs": rows}
 
 
+def adjacent_focus(page, boundary, subject, role):
+    """Use an outside slide only if it previews the selected subject on this orbit."""
+    import orbit
+    from motion import nodes
+
+    if page.get("show", "1").lower() in ("0", "false", "off"):
+        return None
+    track = {}
+    orbit.check(boundary, subject, track, "focus")
+    try:
+        orbit.check(page, subject, track, role)
+    except (ValueError, TypeError):
+        return None  # A standalone handoff or a different carousel.
+    candidates = []
+    for node in nodes(page):
+        name = node.get("name", "")
+        if not name.startswith("!!") or not orbit.parts(node):
+            continue
+        try:
+            orbit.check(page, name, track, "focus")
+        except (ValueError, TypeError):
+            continue
+        candidates.append(name)
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def check_boundaries(z, files, start, stop, cast):
+    """Require both edge copies inside a linked span, even if both were removed."""
+    import continuity
+    from motion import P
+
+    dims = read(z, "ppt/presentation.xml").find(P + "sldSz")
+    w, h = (int(dims.get(k)) / 9525 for k in ("cx", "cy"))
+    screen = (w / 2, h / 2, w, h, 0)
+    digests = {}
+    for outside, boundary, inner, subject, role in (
+        (start - 1, start, start + 1, cast[0], "entry"),
+        (stop, stop - 1, stop - 2, cast[-1], "exit"),
+    ):
+        if not 0 <= outside < len(files):
+            continue
+        name = adjacent_focus(
+            read(z, files[outside]), read(z, files[boundary]), subject, role
+        )
+        if name is None:
+            continue
+        # verify_span already checks the artwork and step for every visible copy.
+        # Do not require additional transitions or inspect timing outside the edit.
+        near = continuity.snapshot(z, files[boundary], screen, digests, False)
+        far = continuity.snapshot(z, files[inner], screen, digests, False)
+        require(
+            name in near and name in far,
+            f"slide {boundary + 1}: missing continuous Morph pair {name}",
+        )
+        require(
+            near[name].gap < -0.012 * min(w, h) and far[name].gap > 0,
+            f"slide {boundary + 1}: expected an edge crossing for {name}",
+        )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("deck", type=Path)
@@ -175,10 +243,13 @@ if __name__ == "__main__":
             if args.require_orbit:
                 import orbit
 
-                parts = order(z)[result["first"] - 1 : result["last"]]
+                files = order(z)
+                start, stop = result["first"] - 1, result["last"]
+                parts = files[start:stop]
                 result["radius_px"] = round(
                     orbit.verify_span(z, parts, cfg["subjects"]), 2
                 )
+                check_boundaries(z, files, start, stop, cfg["subjects"])
             print(json.dumps(result, ensure_ascii=False, indent=2))
     except (
         OSError,
