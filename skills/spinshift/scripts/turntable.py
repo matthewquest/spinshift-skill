@@ -15,6 +15,7 @@ import orbit
 import outline
 import placement
 import reading
+import text_layout
 
 PROFILE = Path(__file__).resolve().parents[1] / "references" / "handoff.json"
 
@@ -157,6 +158,34 @@ def plan(
     return result
 
 
+def template_review(z, part, page, cast, i, seen):
+    """Flag possible occlusions. A rotated picture box may include transparent margins."""
+    labels = dict(text_layout.template_labels(z, part, page))
+    if not labels.keys() - seen:
+        return
+    focus, pivot, _, _ = orbit.read(m.resolve(page, cast[i]))
+    for j in (i - 1, i + 1):
+        if not 0 <= j < len(cast):
+            continue
+        _, _, w, h, turn = carousel.pose(page, cast[j])
+        turn = math.remainder(turn, 360)
+        for k in range(25):
+            angle = turn * k / 24
+            x, y = placement.position(pivot, focus[:2], angle)
+            picture = (x, y, w, h, math.radians(angle))
+            for key, label in labels.items():
+                if key in seen:
+                    continue
+                a, b, u, v = label["box"]
+                box = (a + u / 2, b + v / 2, u, v, math.radians(label["angle"]))
+                if placement.gap(picture, box) < 0:
+                    seen.add(key)
+                    yield (
+                        f"{min(i, j) + 1} -> {max(i, j) + 1}: check fixed text "
+                        f"'{label['name']}' in {key[0]} for overlap during rotation"
+                    )
+
+
 def verify(z, cfg, slides):
     cast = subjects(cfg)
     files = m.order(z)
@@ -188,10 +217,17 @@ def verify(z, cfg, slides):
     audit = carousel.check(z, cfg, adaptive=True)
     info, _ = m.run(z, {})
     m.check_playback(z, info, visible=slides)
+    for row in info[:-1]:
+        m.require(
+            row.get("click", "1").lower() in ("1", "true", "on")
+            or int(row.get("auto_ms") or 0) > 0,
+            f"slide {row['slide']}: no click or positive timed advance",
+        )
     directions = {}
     pictures = {}
     foreground = {}
     review = []
+    flagged = set()
     for i, name in enumerate(cast):
         page = m.read(z, files[i])
         for index in range(max(0, i - 1), min(slides, i + 2)):
@@ -262,6 +298,7 @@ def verify(z, cfg, slides):
                 if inside is None:
                     review.append(f"slide {i + 1}: inspect the focal picture's visible bounds")
                 scale = min(bw, bh)
+        review.extend(template_review(z, files[i], page, cast, i, flagged))
         if i == 0:
             continue
         row = audit["pairs"][i - 1]

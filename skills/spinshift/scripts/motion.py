@@ -432,6 +432,19 @@ def patch(page, spec, write):
         )
 
 
+def check_morph_branch(transition):
+    # Validate the actual branch. An unrelated Choice elsewhere on the page
+    # cannot prevent PowerPoint selecting a fallback fade here.
+    choice = transition.getparent()
+    required = choice.get("Requires", "").split()
+    require(
+        choice.tag == MC + "Choice"
+        and choice.getparent().tag == MC + "AlternateContent"
+        and [choice.nsmap.get(k) for k in required] == [NS["p159"]],
+        "invalid Morph namespace in the transition choice",
+    )
+
+
 def audit(page, prev, spec, num, detail):
     ids = [n.get("id") for n in allnodes(page)]
     require(len(set(ids)) == len(ids), "duplicate shape ID")
@@ -461,16 +474,12 @@ def audit(page, prev, spec, num, detail):
         entry["auto_ms"] = incoming.get("advTm")
     pairs = []
     if morph is not None:
-        require(prev is not None, "first slide cannot have incoming Morph")
+        # PowerPoint's Apply to All may also mark the cover. Leave an existing
+        # transition alone when inspecting or editing unrelated pages.
         if "transition" in spec:
-            require(
-                any(
-                    n.nsmap.get("p159") == NS["p159"] and n.get("Requires") == "p159"
-                    for n in page.iter(MC + "Choice")
-                ),
-                "invalid Morph namespace",
-            )
-        a = {n.get("name"): n for n in nodes(prev)}
+            require(prev is not None, "first slide cannot have incoming Morph")
+            check_morph_branch(morph.getparent())
+        a = {n.get("name"): n for n in nodes(prev)} if prev is not None else {}
         for n in nodes(page):
             key = n.get("name", "")
             if key.startswith("!!") and key in a:
@@ -500,6 +509,10 @@ def fixed_state(z, part, page, name, digests):
         t is not None and "box" in view(node), "stationary object needs explicit geometry " + name
     )
     state = [(e.tag, sorted(e.attrib.items())) for e in t.iter()]
+    if kind(node) in ("sp", "grpSp"):
+        from reading import content
+
+        state.append(content(node))
     if kind(node) == "pic":
         fill = obj.find(P + "blipFill")
         blip = fill.find(A + "blip") if fill is not None else None
@@ -726,7 +739,7 @@ def main():
                         dest.close()
                         args.out.unlink(missing_ok=True)
                         raise
-    print(json.dumps(report, ensure_ascii=False, indent=2))
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == "__main__":

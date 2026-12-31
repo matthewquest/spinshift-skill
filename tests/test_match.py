@@ -40,6 +40,14 @@ class TestMatchMotion(unittest.TestCase):
         self.change_transition(4, advClick="0")
         self.match(error="slide 4:")
 
+    def test_full_delivery_requires_a_way_to_advance_even_without_a_reference(self):
+        self.change_transition(4, advClick="false")
+        self.case.deliver(error="slide 4: no click")
+
+    def test_instant_morph_is_not_a_handoff(self):
+        self.change_transition(4, **{"{http://schemas.microsoft.com/office/powerpoint/2010/main}dur": "0"})
+        self.case.deliver(error="3 -> 4 missing positive duration")
+
     def test_immediate_advance_added(self):
         self.change_transition(4, advTm="0")
         self.match(error="slide 4:")

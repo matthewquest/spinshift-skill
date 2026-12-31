@@ -167,13 +167,15 @@ def picture_pose(fill, pose):
 
     blip = fill.find(A + "blip")
     m.require(blip is not None, "missing carousel picture")
+    opacity = 1.0
     for effect in blip:
         if effect.tag in (A + "alphaModFix", A + "alphaRepl"):
             key = "amt" if effect.tag == A + "alphaModFix" else "a"
-            m.require(
-                fraction(effect.get(key, "100000")) > 0,
-                "fully transparent carousel picture",
-            )
+            amount = fraction(effect.get(key, "100000"))
+            m.require(amount > 0, "fully transparent carousel picture")
+            opacity = amount if key == "a" else min(1.0, opacity * amount)
+    # Apply the same visibility floor as the alpha channel in outline.foreground.
+    m.require(opacity >= 12 / 255, "nearly transparent carousel picture")
     rect = fill.find(A + "stretch/" + A + "fillRect")
     if rect is None:
         return pose
@@ -194,6 +196,7 @@ def snapshot(z, part, screen, digests, incoming):
             morph is not None and morph.get("option") == "byObject",
             "continuous carousel needs Morph by object",
         )
+        m.check_morph_branch(transition)
     timed = {
         e.get("spid")
         for t in page.iter(P + "timing")

@@ -175,7 +175,7 @@ def main():
         except (ValueError, OSError) as exc:
             result = {"review": [str(exc)]}
         rows.append({"image": str(image), **result})
-    print(json.dumps(rows, indent=2, ensure_ascii=False))
+    print(json.dumps(rows, indent=2))
     return int(any(row["review"] for row in rows))
 
 

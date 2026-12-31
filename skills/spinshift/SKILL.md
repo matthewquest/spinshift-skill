@@ -2,7 +2,7 @@
 name: spinshift
 description: Create editable PowerPoint decks with a continuous rotating carousel. Use for SpinShift, turntable slides, rotating object handoffs, or help and revisions to these presentations. Accept a topic, notes, files or a follow-up in the same conversation. 适用于 SpinShift、转盘式 PPT、主体逐页旋转换位、相关用法与改稿，支持非圆形素材。
 metadata:
-  version: "1.0.0-rc.12"
+  version: "1.0.0-rc.13"
 ---
 
 # SpinShift · 转盘 PPT
@@ -85,9 +85,9 @@ Respond in the user's language. Default to 10 English slides for a new deck. Pre
 
 ## 制作与交付
 
-- 在工作目录制备可编辑底稿。按[原生写入](references/native.md)处理对象，生成与讲述顺序对应的 sequence.json，包含 subjects 和每次交接的 purposes。用 scripts/turntable.py 的 plan 子命令可由实测参数生成第一版姿态。底稿每页只需提供本页主角。保留每页计划的 `orbit`（含 `sources`、`edges`）和 `poses`，交给 `scripts/motion.py apply` 写入原生旋转组。主体组内的图片和边界全程不变，只有外组绕轴转动。别把姿态端点直接写回普通图片。检查运动中段的真实轨迹、画面裁切和重影。仅检查端点不能验收。
+- 在工作目录制备可编辑底稿。按[原生写入](references/native.md)处理对象，生成与讲述顺序对应的 sequence.json，包含 subjects 和每次交接的 purposes。每页放本页主角和停稳时的文字。完整新稿用 `scripts/turntable.py plan` 配合 `--deck` 读取底稿。原样保留计划中的 `reading`、`expect`、`orbit`（含 `sources`、`edges`）和 `poses`，交给 `scripts/motion.py apply` 写入配对文字和原生旋转组。主体组内的图片和边界全程不变，只有外组绕轴转动。别把姿态端点直接写回普通图片。检查运动中段的真实轨迹、画面裁切和重影。
 - 对新建整套稿，先按[放映验收](references/review.md)检查内容、真实换位、阅读和遮挡。**交付前必须执行** `python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides N --out final.pptx`。用目标总页数替换 N。先按预期的手动或自动翻页方式执行 `motion.py check --advance`，交付通过检查的文件。范围缺页、漏转、静态换图等任一项失败都按 P0 修复重跑，不得改小 N、放宽范围或绕过检查。局部编辑按[指定范围核对](references/rotation.md#指定范围核对)执行。
-- 若无法运行检查器或无法看清实际转动，说明验证缺口，只提供明确标记的待验证预览。结构通过不能取代画面验收。没有连续旋转换位不得宣称成功。
+- 逐项处理报告里的 `review` 提醒。重点查看转动中段的母版署名、页脚和主体边缘，确认有遮挡时先移开固定文字再复验，保留转盘路径。若无法运行检查器或看清实际转动，说明验证缺口，只提供明确标记的待验证预览。没有连续旋转换位不得宣称成功。
 
 ## 把结果交到用户手里
 

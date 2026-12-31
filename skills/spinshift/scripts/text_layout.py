@@ -46,7 +46,7 @@ def _merge(tag, order, layers):
     return result
 
 
-def _parent(z, part, kind):
+def _parent(z, part, kind, *, optional=False):
     rels = relfile(part)
     entries = m.read(z, rels) if rels in z.namelist() else []
     links = [
@@ -54,13 +54,34 @@ def _parent(z, part, kind):
         for r in entries
         if r.get("Type", "").endswith("/" + kind) and r.get("TargetMode") != "External"
     ]
-    if kind == "slideMaster" and not links:
-        return None, X.Element(P + "sldMaster")
+    if not links and (optional or kind == "slideMaster"):
+        return None, X.Element(P + ("sldLayout" if kind == "slideLayout" else "sldMaster"))
     m.require(len(links) == 1 and links[0], f"cannot resolve {kind} for {part}")
     target = posixpath.join("/" + posixpath.dirname(part), unquote(links[0]))
     path = posixpath.normpath(target).lstrip("/")
     m.require(path in z.namelist(), f"missing {kind} part {path}")
     return path, m.read(z, path)
+
+
+def template_labels(z, part, page):
+    """Visible, explicitly positioned text on the layout or master, excluding placeholders."""
+    for kind in ("slideLayout", "slideMaster"):
+        if page.get("showMasterSp", "1").lower() in ("0", "off", "false"):
+            return
+        part, page = _parent(z, part, kind, optional=True)
+        if not part:
+            return
+        for node in m.nodes(page):
+            if (
+                m.kind(node) != "sp"
+                or node.get("hidden", "0").lower() in ("1", "on", "true")
+                or node.getparent().find(P + "nvPr/" + P + "ph") is not None
+                or not visible_text(node.getparent().getparent())
+            ):
+                continue
+            view = m.view(node)
+            if "box" in view and min(view["box"][2:]) > 0:
+                yield (part, view["id"]), view
 
 
 def _sources(z, part, ph):
@@ -74,6 +95,8 @@ def _sources(z, part, ph):
     m.require(len(slots) == 1, f"cannot resolve text placeholder {idx} in {path}")
     kind = slots[0].find(PH).get("type", "obj")
     role = "title" if kind in ("title", "ctrTitle") else "body"
+    if kind in ("ftr", "hdr", "dt", "sldNum"):
+        role = kind
     _, master = _parent(z, path, "slideMaster")
     parents = [
         s
@@ -81,7 +104,65 @@ def _sources(z, part, ph):
         if s.find(PH) is not None and s.find(PH).get("type") == role
     ]
     m.require(len(parents) <= 1, f"ambiguous {role} master placeholder")
-    return parents + slots, master.find(P + "txStyles/" + P + role + "Style")
+    style = role if role in ("title", "body") else "other"
+    return parents + slots, master.find(P + "txStyles/" + P + style + "Style")
+
+
+def inherited_box(z, part, node):
+    """Read a stationary placeholder's geometry without detaching its text."""
+    ph = node.getparent().getparent().find(PH)
+    if ph is not None:
+        sources, _ = _sources(z, part, ph)
+        for shape in reversed(sources):
+            ref = shape.find(P + "nvSpPr/" + P + "cNvPr")
+            if ref is not None and m.transform(ref) is not None:
+                return m.view(ref).get("box")
+    return None
+
+
+def visible_text(shape):
+    """Inspect the effective glyph fill, ignoring shadow and highlight opacity."""
+    fills = {A + k for k in FILL.split("|")}
+    body = shape.find(P + "txBody")
+    if body is None:
+        return False
+    for p in body.findall(A + "p"):
+        local = p.find(A + "pPr")
+        level = int(local.get("lvl", "0")) + 1 if local is not None else 1
+        defaults = [
+            p.find(A + "pPr/" + A + "defRPr"),
+            body.find(A + "lstStyle/" + A + f"lvl{level}pPr/" + A + "defRPr"),
+            body.find(A + "lstStyle/" + A + "defPPr/" + A + "defRPr"),
+        ]
+        for run in p:
+            if not (run.findtext(A + "t") or "").strip():
+                continue
+            fill = next(
+                (
+                    f
+                    for style in [run.find(A + "rPr"), *defaults]
+                    if style is not None
+                    for f in style
+                    if f.tag in fills
+                ),
+                None,
+            )
+            if fill is None:
+                return True
+            if fill.tag == A + "noFill":
+                continue
+            colors = fill.findall(A + "gsLst/" + A + "gs") or [fill]
+            if all(
+                any(
+                    el.tag in (A + "alpha", A + "alphaMod")
+                    and el.get("val") in ("0", "0%")
+                    for el in color.iterdescendants()
+                )
+                for color in colors
+            ):
+                continue
+            return True
+    return False
 
 
 def _bulleted(props):

@@ -259,6 +259,13 @@ def apply(z, part, page, items, write):
             )
 
 
+def _expand_transparency(image):
+    """Indexed PNGs and color-key PNGs can store transparency outside an alpha band."""
+    if "transparency" in image.info and "A" not in image.getbands():
+        return image.convert("RGBA")
+    return image
+
+
 def foreground(z, part, node):
     """Read a plain picture's visible pixels without changing its frame or clipping it."""
     if m.kind(node) != "pic":
@@ -274,6 +281,7 @@ def foreground(z, part, node):
         with Image.open(io.BytesIO(payload)) as im:
             if im.width * im.height > 32_000_000 or im.getexif().get(274, 1) != 1:
                 return None
+            im = _expand_transparency(im)
             shape = None
             alpha = im.getchannel("A") if "A" in im.getbands() else None
             extrema = alpha.getextrema() if alpha is not None else (255, 255)
@@ -351,7 +359,10 @@ def focus_inside(z, part, node, pose, canvas):
     try:
         eligible(node, fill, sp)
         with Image.open(io.BytesIO(payload)) as im:
-            if im.width * im.height > 32_000_000 or "A" not in im.getbands():
+            if im.width * im.height > 32_000_000:
+                return False
+            im = _expand_transparency(im)
+            if "A" not in im.getbands():
                 return False
             box = im.getchannel("A").getbbox()
             if box is None:
@@ -409,6 +420,9 @@ def existing(deck, cast, profiles, ink=None):
                     continue
                 eligible(node, fill, sp)
                 with Image.open(io.BytesIO(payload)) as im:
+                    if im.width * im.height > 32_000_000:
+                        continue
+                    im = _expand_transparency(im)
                     if "A" not in im.getbands():
                         continue
                     im.thumbnail((800, 800))

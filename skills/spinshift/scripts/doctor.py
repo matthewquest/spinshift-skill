@@ -101,33 +101,54 @@ def probe():
     sys.path.insert(0, str(root / "scripts"))
     import motion as m
 
-    # Exercise the exact serializer and reader on an in-memory pair of minimal slides.
+    import turntable
+
+    # Use the shipped geometry, caption staging and delivery checks, in memory.
     def pair(changed):
         blob = io.BytesIO()
         with zipfile.ZipFile(blob, "w") as w:
             w.writestr(
                 "ppt/presentation.xml",
-                f'<p:presentation xmlns:p="{m.NS["p"]}" xmlns:r="{m.NS["r"]}"><p:sldIdLst><p:sldId r:id="A"/><p:sldId r:id="B"/></p:sldIdLst></p:presentation>',
+                f'<p:presentation xmlns:p="{m.NS["p"]}" xmlns:r="{m.NS["r"]}">'
+                '<p:sldIdLst><p:sldId r:id="A"/><p:sldId r:id="B"/></p:sldIdLst>'
+                '<p:sldSz cx="12192000" cy="6858000"/></p:presentation>',
             )
             w.writestr(
                 "ppt/_rels/presentation.xml.rels",
-                '<Relationships><Relationship Id="A" Type="test/slide" Target="slides/slide1.xml"/><Relationship Id="B" Type="test/slide" Target="slides/slide2.xml"/></Relationships>',
+                '<Relationships><Relationship Id="A" Type="test/slide" Target="slides/slide1.xml"/>'
+                '<Relationship Id="B" Type="test/slide" Target="slides/slide2.xml"/></Relationships>',
             )
             for i in (1, 2):
                 name = f"ppt/slides/slide{i}.xml"
-                page = f'<p:sld xmlns:p="{m.NS["p"]}" xmlns:a="{m.NS["a"]}"><p:cSld><p:spTree><p:sp><p:nvSpPr><p:cNvPr id="2" name="!!point"/></p:nvSpPr><p:spPr><a:xfrm><a:off x="{9525 * i}" y="0"/><a:ext cx="9525" cy="9525"/></a:xfrm></p:spPr></p:sp></p:spTree></p:cSld></p:sld>'
+                page = f"""<p:sld xmlns:p="{m.NS["p"]}" xmlns:a="{m.NS["a"]}">
+                  <p:cSld><p:spTree>
+                    <p:sp><p:nvSpPr><p:cNvPr id="2" name="!!item{i}"/></p:nvSpPr>
+                      <p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="952500" cy="952500"/></a:xfrm></p:spPr>
+                    </p:sp>
+                    <p:sp><p:nvSpPr><p:cNvPr id="3" name="Title"/></p:nvSpPr>
+                      <p:spPr><a:xfrm><a:off x="7620000" y="2857500"/><a:ext cx="2857500" cy="762000"/></a:xfrm></p:spPr>
+                      <p:txBody><a:bodyPr/><a:p><a:r><a:t>Item {i}</a:t></a:r></a:p></p:txBody>
+                    </p:sp>
+                  </p:spTree></p:cSld></p:sld>"""
                 w.writestr(name, changed.get(name, page))
-        return zipfile.ZipFile(blob)
+        blob.seek(0)
+        return blob
 
-    plan = {"2": {"transition": {"type": "morph", "ms": 600}, "expect": ["!!point"]}}
-    with pair({}) as original:
+    cfg = {"subjects": ["!!item1", "!!item2"], "purposes": ["Compare two items."]}
+    base = pair({})
+    plan = turntable.plan(cfg, [350, 360, 520], deck=base, lane=[0, 660])
+    with zipfile.ZipFile(base) as original:
         _, changed = m.run(original, plan, write=True)
-    with pair(changed) as saved:
+    with zipfile.ZipFile(pair(changed)) as saved:
         rows, _ = m.run(saved, plan)
         m.check_playback(saved, rows, 2, "manual")
-        out["native_write"] = rows[1].get("transition") == "morph" and rows[1].get(
-            "matched"
-        ) == ["!!point"]
+        result = turntable.verify(saved, cfg, 2)
+        out["native_write"] = all(
+            result[k] == 1
+            for k in ("continuous_handoffs", "circular_handoffs", "text_entries", "text_exits")
+        )
+        if not out["native_write"]:
+            out["action"] = "Restore a clean skill directory and check the motion helpers again."
     return out
 
 

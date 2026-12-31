@@ -116,6 +116,11 @@ def check(z, cfg, *, adaptive=False):
                             abs(d[4]) > 0.01 and max(abs(d[0]), abs(d[1])) > 0.01,
                             label + " missing turn or displacement " + name,
                         )
+                    if role == "caption":
+                        require(
+                            max(abs(d[0]), abs(d[1])) > 0.01,
+                            f"{label} missing movement for {key} {name}",
+                        )
                     if key == "caption_in" and axis:
                         require(
                             abs(d[1 if axis == "x" else 0]) <= px,
@@ -193,12 +198,16 @@ def adjacent_focus(page, boundary, subject, role):
 def check_boundaries(z, files, start, stop, cast):
     """Require both edge copies inside a linked span, even if both were removed."""
     import continuity
+    import orbit
+    import outline
     from motion import P
 
     dims = read(z, "ppt/presentation.xml").find(P + "sldSz")
+    require(dims is not None, "missing slide dimensions")
     w, h = (int(dims.get(k)) / 9525 for k in ("cx", "cy"))
     screen = (w / 2, h / 2, w, h, 0)
     digests = {}
+    subjects = dict(enumerate(cast, start))
     for outside, boundary, inner, subject, role in (
         (start - 1, start, start + 1, cast[0], "entry"),
         (stop, stop - 1, stop - 2, cast[-1], "exit"),
@@ -210,6 +219,7 @@ def check_boundaries(z, files, start, stop, cast):
         )
         if name is None:
             continue
+        subjects[outside] = name
         # verify_span already checks the artwork and step for every visible copy.
         # Do not require additional transitions or inspect timing outside the edit.
         near = continuity.snapshot(z, files[boundary], screen, digests, False)
@@ -222,6 +232,29 @@ def check_boundaries(z, files, start, stop, cast):
             near[name].gap < -0.012 * min(w, h) and far[name].gap > 0,
             f"slide {boundary + 1}: expected an edge crossing for {name}",
         )
+
+    # A frame crossing the edge can still show only padding. Inspect the same
+    # foreground as full delivery, including the two linked boundary previews.
+    for i in range(start, stop):
+        part = files[i]
+        page = read(z, part)
+        for j in (i, i - 1, i + 1):
+            if j not in subjects:
+                continue
+            name = subjects[j]
+            child = orbit.body(resolve(page, name))
+            box = pose(page, name)
+            if i == j:
+                require(
+                    outline.focus_inside(z, part, child, box, (w, h)) is not False,
+                    f"slide {i + 1}: leave the entire focal object inside the frame",
+                )
+            else:
+                ink = outline.foreground(z, part, child)
+                require(
+                    outline.exposure(ink, box, (w, h)) >= 0.03,
+                    f"slide {i + 1}: little or no foreground in the preview of {name}",
+                )
 
 
 if __name__ == "__main__":
@@ -250,12 +283,16 @@ if __name__ == "__main__":
                     orbit.verify_span(z, parts, cfg["subjects"]), 2
                 )
                 check_boundaries(z, files, start, stop, cfg["subjects"])
-            print(json.dumps(result, ensure_ascii=False, indent=2))
+            print(json.dumps(result, indent=2))
     except (
         OSError,
         ValueError,
         KeyError,
         TypeError,
+        AttributeError,
+        IndexError,
+        OverflowError,
+        ZeroDivisionError,
         zipfile.BadZipFile,
         X.XMLSyntaxError,
     ) as exc:

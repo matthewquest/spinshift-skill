@@ -199,6 +199,42 @@ class TestOutline(unittest.TestCase):
             "deliver", c.scene, c.sequence, "--slides", "2", "--out", c.final,
             error="little or no foreground",
         )
+        c.command(
+            c.scene, c.sequence, "--require-orbit", script="carousel.py",
+            error="little or no foreground",
+        )
+
+    def test_indexed_png_transparency_matches_an_alpha_band(self):
+        import motion
+
+        c = self.padded_case(alpha=True)
+        args = ("--focus", "350", "360", "535", "--lane", "0", "660")
+        expected = c.command("plan", c.sequence, "--deck", c.source, *args)
+        with ZipFile(c.source) as z:
+            mask = Image.open(io.BytesIO(z.read("ppt/media/art1.png"))).getchannel("A")
+        indexed = mask.point(lambda a: int(a > 0)).convert("P")
+        indexed.putpalette([255, 255, 255, 0, 0, 0])
+        buf = io.BytesIO()
+        indexed.save(buf, "PNG", transparency=0)
+
+        def change(parts):
+            for i in (1, 2):
+                parts[f"ppt/media/art{i}.png"] = buf.getvalue()
+
+        c.rewrite(c.source, change)
+        self.assertEqual(c.command("plan", c.sequence, "--deck", c.source, *args), expected)
+        with ZipFile(c.source) as z:
+            part = motion.order(z)[0]
+            node = motion.resolve(motion.read(z, part), c.names[0])
+            self.assertTrue(
+                outline.focus_inside(z, part, node, (350, 360, 720, 420, 0), (1280, 720))
+            )
+        c.plan = c.command("plan", c.sequence, *args)
+        c.build()
+        c.command(
+            "deliver", c.scene, c.sequence, "--slides", "2", "--out", c.final,
+            error="little or no foreground",
+        )
 
     def test_only_transparent_pixels_may_overhang_at_focus(self):
         c = self.padded_case(alpha=True)

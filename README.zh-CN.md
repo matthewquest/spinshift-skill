@@ -1,10 +1,12 @@
 # SpinShift
 
-[English](README.md) · Codex 技能 · 候选版 1.0.0-rc.12
+[English](README.md) · Codex 技能 · 预发行版 1.0.0-rc.13
 
-**给个主题或一份材料，做一套可编辑的转盘 PPT。** 物件从下方转入主位，再沿圆弧转出上缘。下一件同时从画外转进来，无需手动设置。看下面的寿司示例，留意餐盘在换位，筷子始终不动。
+**给个主题或一份材料，做一套可编辑的转盘 PPT。** 一个物件沿圆弧从上方转出，下一件同时从下方转入主位。
 
-换页时，原有标题和正文平稳移出，新文字连贯移入。进出方向随阅读区的位置调整，固定参照物保持静止。
+本版换页时，原有标题和正文平稳移出，新文字连贯移入。进出方向随版面调整，固定标签留在原处。
+
+下方的寿司早期样片仅演示转盘轨迹。可以留意餐盘如何依次换位，筷子始终不动。
 
 <a href="https://github.com/matthewquest/spinshift-skill/blob/main/docs/sushi.mp4">
   <picture>
@@ -15,12 +17,15 @@
 
 [看 26 秒放映片段](docs/sushi.mp4) · [只看静帧](docs/sushi.jpg)
 
-## 第一次用，复制这一句到 Codex
+## 第一次用，复制这段话到 Codex
+
+请使用能创建和编辑 PPTX 的 Codex 环境，需有 Python 3.9+ 和 `lxml`。放映时请用支持平滑切换（Morph）的 PowerPoint。
 
 ```text
 请用 $skill-installer 从这里安装 SpinShift
-https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.12/skills/spinshift
-装好后告诉我默认做 10 页英文 PPT，问我想讲什么。用 SpinShift 根据我的回复制作。
+https://github.com/matthewquest/spinshift-skill/tree/v1.0.0-rc.13/skills/spinshift
+装好后检查版本，运行转盘自检，告诉我结果。
+通过后问我想讲什么，再用 SpinShift 根据我的回复或附件制作。
 ```
 
 **装好后，直接回主题。** 比如“教第一次去日本的游客看图点寿司”。也可以直接附上材料。新作默认 **10 页英文**，含封面、独立章题和结尾。想做中文，顺口加一句“做成中文”就行。
@@ -42,6 +47,8 @@ $spinshift 教第一次去日本的游客看图点寿司
 
 **看转盘**　下载 PPTX，在支持平滑切换的 PowerPoint 里进入放映，按 **→** 翻页。默认 10 页有 9 次换位。预览窗口或 PDF 可能只显示静态画面。若看不到动效，直接说“只有淡入淡出，帮我检查一下”。
 
+**自己在 PowerPoint 里改稿**　改字或换图时，记得同步更新相邻页上的同名副本，包括画面外的副本。保留各自的名称和位置，换页时动作才能连贯。
+
 <details>
 <summary>我只有海报、产品照片或一组数字，也能做吗？</summary>
 
@@ -54,7 +61,7 @@ $spinshift 教第一次去日本的游客看图点寿司
 <details>
 <summary>已经下载了 ZIP，或安装遇到问题？</summary>
 
-- **本地安装**　解压 [SpinShift 安装包](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.12/SpinShift-1.0.0-rc.12.zip)，在 Codex 打开解压后的文件夹，发送“请检查并安装这里的 spinshift，不覆盖已有修改。安装成功后问我想讲什么，下一条用 SpinShift 制作。”
+- **本地安装**　解压 [SpinShift 安装包](https://github.com/matthewquest/spinshift-skill/releases/download/v1.0.0-rc.13/SpinShift-1.0.0-rc.13.zip)，在 Codex 打开解压后的文件夹，复制 `START.txt` 中的安装指令发送。
 - **找不到技能**　先在新对话发送 `$spinshift`。仍未识别时重启 Codex，或者说“请检查 SpinShift 是否装到了当前 Codex，暂不做 PPT”。
 - **更新或移除**　说“请先检查已装版本，备份我的自定义内容后更新 SpinShift”，或“只移除 SpinShift，保留我的作品”。旧版有本地修改时，先核对备份再替换。
 
@@ -63,7 +70,7 @@ $spinshift 教第一次去日本的游客看图点寿司
 <details>
 <summary>运行条件、文件和隐私</summary>
 
-请使用可创建和编辑 PPTX 的 Codex 环境。动效工具需要 Python 3.9+ 和 `lxml`，自动轮廓识别为可选功能。可以说“检查 SpinShift 的版本和动效工具”。自检不涵盖图片生成、整套制稿或实际放映。可参阅 [PowerPoint 平滑切换](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint)。
+自动轮廓识别为可选功能。可以说“检查 SpinShift 版本，运行转盘自检”。自检只检查本地动效工具，图片生成、整套制稿和实际放映需另行验证。可参阅 [PowerPoint 平滑切换](https://support.microsoft.com/en-au/powerpoint/training/use-the-morph-transition-in-powerpoint)。
 
 修改时请提供可编辑、无宏的 PPTX。页码按文件顺序计算，包含隐藏页。默认另存，保留原语言、页数和未指定修改的部分。请勿在公开问题里上传客户文件、内部数据或个人信息。
 

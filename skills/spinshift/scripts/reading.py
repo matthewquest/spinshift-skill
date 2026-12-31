@@ -14,7 +14,15 @@ PREFIX = "!!SpinShift text "
 
 def content(node):
     shape = node.getparent().getparent()
-    return tuple(t.text for t in shape.iter(A + "t") if t.text and t.text.strip())
+    # PowerPoint can split the same words into different runs on each slide.
+    lines = (
+        "".join(
+            "\n" if t.tag == A + "br" else t.text or ""
+            for t in p.iter(A + "t", A + "br")
+        )
+        for p in shape.iter(A + "p")
+    )
+    return tuple(line for line in lines if line.strip())
 
 
 def labels(page, subjects):
@@ -29,15 +37,19 @@ def labels(page, subjects):
         ph = n.getparent().find(P + "nvPr/" + P + "ph")
         if ph is not None and ph.get("type") in ("sldNum", "dt"):
             continue
-        readable = n.get("hidden", "0").lower() not in ("1", "true", "on") and content(n)
+        readable = n.get("hidden", "0").lower() not in ("1", "true", "on") and content(
+            n
+        )
         if n.get("name", "").startswith(PREFIX):
             m.require(readable, "hidden or empty caption " + n.get("name"))
         if readable:
             yield n
 
 
-def bounds(node):
+def bounds(node, z=None, part=None):
     box = m.view(node).get("box")
+    if box is None and z is not None:
+        box = text_layout.inherited_box(z, part, node)
     m.require(
         box and min(box[2:]) > 0,
         "resolve the reading layout for " + node.get("name", ""),
@@ -140,7 +152,12 @@ def plan(deck, result, cfg, canvas, focus):
             and not visible(bounds(n), canvas)
         }
         keys = [Counter((n.get("name"), content(n)) for n in row) for row in rows]
-        shared = set.intersection(*(set(k) for k in keys))
+        # Equal repeated credits are fixed too, provided their count is stable.
+        shared = {
+            key
+            for key, count in keys[0].items()
+            if all(ks[key] == count for ks in keys[1:])
+        }
         fixed = set()
         tracked = []
         rects = []
@@ -151,9 +168,8 @@ def plan(deck, result, cfg, canvas, focus):
                 key = n.get("name"), content(n)
                 if key in manual:
                     continue
-                if key in shared and all(ks[key] == 1 for ks in keys):
-                    if "box" in m.view(n):
-                        fixed.add(bounds(n))
+                if key in shared:
+                    fixed.add(bounds(n, z, files[i]))
                     continue
                 rect = standalone(z, files[i], pages[i], n)
                 m.require(
@@ -235,11 +251,7 @@ def verify_stop(name, node, rect, canvas, slide):
     )
     shape = node.getparent().getparent()
     m.require(
-        not any(
-            el.tag in (A + "alpha", A + "alphaMod") and el.get("val") in ("0", "0%")
-            for body in shape.iter(P + "txBody")
-            for el in body.iterdescendants()
-        ),
+        text_layout.visible_text(shape),
         f"slide {slide}: fully transparent caption {name}",
     )
     return start, stop
@@ -256,9 +268,9 @@ def verify(z, files, subjects, canvas):
         row = {}
         for n in labels(page, subjects):
             name = n.get("name", "")
-            if m.transform(n) is None:
+            if name.startswith("!!") and m.transform(n) is None:
                 text_layout.materialize(z, part, n)
-            rect = bounds(n)
+            rect = bounds(n, z, part)
             if name.startswith(PREFIX):
                 spans[name] = verify_stop(name, n, rect, canvas, i + 1)
                 stops[name] += int(visible(rect, canvas))

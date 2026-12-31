@@ -9,7 +9,8 @@ from test_motion import SCRIPTS, SECOND, R
 
 sys.path.insert(0, str(SCRIPTS))
 import motion as m
-from text_layout import materialize
+from continuity import relfile
+from text_layout import inherited_box, materialize, visible_text
 
 P, A, X = m.P, m.A, m.X
 BOX = '<a:xfrm><a:off x="9525" y="0"/><a:ext cx="952500" cy="190500"/></a:xfrm>'
@@ -49,6 +50,57 @@ class TestTextLayout(unittest.TestCase):
             f'<p:sldLayout xmlns:p="{m.NS["p"]}"><p:cSld><p:spTree>'
             f"{X.tostring(layout, encoding='unicode')}</p:spTree></p:cSld></p:sldLayout>",
         )
+
+    def test_footer_uses_master_footer_instead_of_body(self):
+        slot = '<p:ph type="ftr" idx="2"/>'
+        with ZipFile(io.BytesIO(), "w") as z:
+            for part, target, kind, shapes in (
+                (SECOND, "layout.xml", "slideLayout", [shape("", "", slot)]),
+                (
+                    "layout.xml",
+                    "master.xml",
+                    "slideMaster",
+                    [
+                        shape("", BOX),
+                        shape("", BOX.replace('y="0"', 'y="95250"'), slot),
+                    ],
+                ),
+            ):
+                z.writestr(
+                    relfile(part),
+                    f'<Relationships><Relationship Type="{R}/{kind}" '
+                    f'Target="/{target}"/></Relationships>',
+                )
+                tree = X.Element(P + "spTree")
+                tree.extend(shapes)
+                root = X.Element(P + "cSld")
+                root.append(tree)
+                z.writestr(target, X.tostring(root))
+            obj = shape("<a:p/>", "", slot)
+            node = obj.find(".//" + P + "cNvPr")
+            self.assertEqual(inherited_box(z, SECOND, node), [1, 10, 100, 20])
+
+    def test_transparent_defaults_and_explicit_visible_run(self):
+        obj = shape("""
+            <a:lstStyle><a:lvl2pPr><a:defRPr><a:solidFill>
+              <a:srgbClr val="000000"><a:alpha val="0"/></a:srgbClr>
+            </a:solidFill></a:defRPr></a:lvl2pPr></a:lstStyle>
+            <a:p><a:pPr lvl="1"/><a:r><a:t>Hidden</a:t></a:r>
+              <a:r><a:rPr><a:solidFill><a:srgbClr val="222222"/></a:solidFill></a:rPr>
+                <a:t> </a:t></a:r></a:p>""")
+        self.assertFalse(visible_text(obj))
+        obj.findall(".//" + A + "t")[-1].text = "Visible"
+        self.assertTrue(visible_text(obj))
+
+    def test_gradient_needs_at_least_one_visible_stop(self):
+        obj = shape("""
+            <a:p><a:r><a:rPr><a:gradFill><a:gsLst>
+              <a:gs pos="0"><a:srgbClr val="112233"><a:alpha val="0"/></a:srgbClr></a:gs>
+              <a:gs pos="100000"><a:srgbClr val="445566"><a:alpha val="0"/></a:srgbClr></a:gs>
+            </a:gsLst></a:gradFill></a:rPr><a:t>Title</a:t></a:r></a:p>""")
+        self.assertFalse(visible_text(obj))
+        obj.find(".//" + A + "alpha").set("val", "100000")
+        self.assertTrue(visible_text(obj))
 
     def test_slot_and_run_overrides(self):
         self.z.writestr(

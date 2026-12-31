@@ -1,11 +1,13 @@
 """Run the same commands a user runs, with a synthetic in-memory slide design."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from zipfile import ZipFile
 
 from lxml import etree as ET
@@ -28,7 +30,7 @@ def shape(number, name, x, angle=0):
     </p:sp>"""
 
 
-def make_package(path, *, hidden=False, drift=False, turn=60, extra=None):
+def make_package(path, *, hidden=False, drift=False, turn=60, extra=None, labels=None):
     """Only the package parts exercised by the CLI. No real deck is needed."""
     with ZipFile(path, "w") as archive:
         archive.writestr(
@@ -59,6 +61,7 @@ def make_package(path, *, hidden=False, drift=False, turn=60, extra=None):
                         {shape(2, "!!dial", 95250 * index, (1 - index) * turn)}
                         {shape(4, "!!second", 95250 * (index - 1), (2 - index) * turn)}
                         {shape(3, "!!marker", anchor)}
+                        {labels(index) if labels else ""}
                     </p:spTree></p:cSld>
                 </p:sld>""",
             )
@@ -132,6 +135,42 @@ class TestMotion(unittest.TestCase):
             self.assertIsNotNone(slide.find(f".//{{{MORPH}}}morph"))
             self.assertIsNotNone(slide.find(f".//{{{P}}}fade"))
 
+    def test_cover_morph_is_preserved_during_inspection_and_unrelated_edits(self):
+        first = "ppt/slides/slide1.xml"
+        with ZipFile(self.source) as z:
+            parts = {key: z.read(key) for key in z.namelist()}
+        parts[first] = parts[first].replace(
+            b"</p:sld>",
+            f'<p:transition><m:morph xmlns:m="{MORPH}" option="byObject"/></p:transition></p:sld>'.encode(),
+        )
+        with ZipFile(self.source, "w") as z:
+            for key, data in parts.items():
+                z.writestr(key, data)
+        for action in ("inspect", "check"):
+            self.assertEqual(self.cli(action, self.source)[0]["matched"], [])
+        self.apply()
+        with ZipFile(self.output) as z:
+            self.assertEqual(z.read(first), parts[first])
+
+    def test_new_morph_on_cover_still_rejected(self):
+        self.plan.write_text(json.dumps({"1": {"transition": {"type": "morph", "ms": 900}}}))
+        self.apply(error="first slide cannot have incoming Morph")
+        self.assertFalse(self.output.exists())
+
+    def test_non_latin_names_on_legacy_output_stream(self):
+        with ZipFile(self.source) as z:
+            parts = {key: z.read(key) for key in z.namelist()}
+        with ZipFile(self.source, "w") as z:
+            for key, data in parts.items():
+                z.writestr(key, data.replace(b"!!dial", "!!硬币".encode()))
+        self.plan.write_text(
+            self.plan.read_text(encoding="utf-8").replace("!!dial", "!!硬币"), encoding="utf-8"
+        )
+        with patch.dict(os.environ, PYTHONIOENCODING="cp1252"):
+            self.cli("inspect", self.source)
+            self.assertIn("!!硬币", self.apply()[1]["matched"])
+            self.cli("check", self.output, "--plan", self.plan)
+
     def test_carousel_changes_position_and_angle(self):
         self.apply()
         sequence = self.root / "sequence.json"
@@ -140,6 +179,35 @@ class TestMotion(unittest.TestCase):
         pair = report["pairs"][0]
         for key in ("subject_in", "subject_out"):
             self.assertEqual(pair[key], [10, 0, 1, 1, -60])
+
+    def test_stationary_label_cannot_silently_change_words(self):
+        def labels(i):
+            return shape(5, "!!credit", 0).replace(
+                "</p:sp>",
+                f"<p:txBody><a:p><a:r><a:t>Author {i}</a:t></a:r></a:p></p:txBody></p:sp>",
+            )
+
+        make_package(self.source, labels=labels)
+        data = json.loads(self.plan.read_text(encoding="utf-8"))
+        data["2"]["stationary"].append("!!credit")
+        self.plan.write_text(json.dumps(data), encoding="utf-8")
+        self.apply(error="stationary object changed !!credit")
+
+    def test_caption_entry_and_exit_required_without_a_prescribed_axis(self):
+        sequence = self.root / "sequence.json"
+        sequence.write_text('{"subjects":["!!dial","!!second"],"captions":["!!before","!!after"]}')
+        for side in ("in", "out"):
+            def labels(i):
+                entry = 95250 if side == "out" and i == 1 else 0
+                exit_ = 95250 if side == "in" and i == 2 else 0
+                return shape(5, "!!before", exit_) + shape(6, "!!after", entry)
+
+            make_package(self.source, labels=labels)
+            self.output = self.root / f"{side}.pptx"
+            self.apply()
+            self.cli(
+                self.output, sequence, script="carousel.py", error="missing movement for caption_" + side
+            )
 
     def test_translation_alone_is_not_rotation(self):
         make_package(self.source, turn=0)

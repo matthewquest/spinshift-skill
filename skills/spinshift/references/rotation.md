@@ -89,6 +89,7 @@ python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides 10 --m
 ```sh
 python3 scripts/turntable.py plan sequence.json --deck base.pptx --focus 350 355 662 > cues.json
 python3 scripts/motion.py apply base.pptx --plan cues.json --out reviewed.pptx
+python3 scripts/motion.py check reviewed.pptx --plan cues.json --expect-slides 3 --expect-visible 3 --advance manual
 python3 scripts/turntable.py deliver reviewed.pptx sequence.json --slides 3 --out final.pptx
 ```
 
@@ -129,6 +130,12 @@ python3 scripts/motion.py check reviewed.pptx --plan cues.json
 5. 放映时在刚露出、两件最接近、停稳后三处检查。对照原图查细线、须、长尾、标签和细小缺口。透明留白、孔洞、投影和播放器差异仍需看实放。核对后按全稿 `deliver` 检查交付。只有静帧时说明待验证的部分。
 
 ## 指定范围核对
+
+全稿的 `turntable.py plan --deck` 从首页开始，`start` 只用于局部检查。先用 `motion.py inspect` 确认实际页序、画幅、名称、原有转场和相邻配对，保留原件。例如仅对普通稿第 3→4 页的两件独立主体做转盘时：
+
+1. 用两个稳定的主体名和实测 `sizes` 建立两页序列，给 `plan` 传实际 `--canvas` 和 `--focus`，省略 `--deck` 与 `start`。只规划主体时不会自动配对文字。要求文字一起进出时另按上文配对，保留其余文本。
+2. 在计划中把页键 1、2 映射到 3、4，并把每页 `orbit.sources` 的来源页号同样加 2。只在第 4 页写入本次转场。若已有连续转盘，保留两端原有的画外配对和文字路径，按原轨迹修订，避免对已包组对象重复包组。
+3. 用 `motion.py apply` 另存，按同一计划执行 `motion.py check`。用 `{"start":3,"subjects":["!!A","!!B"]}` 核对这两页，替换为真实名称，再比对范围外页面及备注内容未变。
 
 仅修改指定范围时，按授权起始页设置 start，每个交接至少包含前后两页，进入第 3 页的单次修改从第 2 页核对。用 `python3 scripts/carousel.py show.pptx sequence.json --require-orbit` 验证等节奏段的圆弧。省略该选项只用于诊断旧稿的端点，不能证明圆弧。完整新稿必须另过 deliver。
 

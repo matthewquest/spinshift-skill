@@ -187,7 +187,6 @@ def main():
             json.dumps(
                 sample(z, args.start, args.names, args.steps),
                 indent=2,
-                ensure_ascii=False,
             )
         )
 

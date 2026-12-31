@@ -95,6 +95,23 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(other.returncode, 0, other.stderr)
         self.assertEqual(Path(other.stdout.strip()).read_bytes(), original)
 
+    def test_install_checks_actual_caption_and_rotation_pipeline(self):
+        for name, broken in (
+            ("scripts/reading.py", "def plan(*args): pass\n"),
+            ("references/handoff.json", "{}"),
+        ):
+            with self.subTest(name=name):
+                path = self.local / name
+                previous = path.read_bytes()
+                path.write_text(broken, encoding="utf-8")
+                report = run(self.local / "scripts" / "doctor.py", self.home)
+                path.write_bytes(previous)
+                self.assertNotEqual(report.returncode, 0)
+                self.assertNotIn("Traceback", report.stderr)
+                result = json.loads(report.stdout)
+                self.assertFalse(result["native_write"])
+                self.assertTrue(result["action"])
+
     def test_unrelated_files_do_not_ship(self):
         clone = self.home / "staging"
         skill = clone / "skills" / "spinshift"

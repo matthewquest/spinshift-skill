@@ -5,7 +5,7 @@ import unittest
 from lxml import etree as ET
 
 import test_turntable
-from test_motion import P
+from test_motion import A, P
 
 
 class TestPartial(unittest.TestCase):
@@ -39,6 +39,35 @@ class TestPartial(unittest.TestCase):
     def test_next_disappeared_from_both_pages(self):
         self.remove((4, 5), 5)
         self.check(error="missing continuous Morph pair !!subject5")
+
+    def test_morph_choice_resolves_its_own_required_namespace(self):
+        def misdirect(page, group):
+            page.find(f".//{{{P}}}transition").getparent().set("Requires", "p14")
+
+        self.t.edit_edge(5, 4, misdirect)
+        self.t.deliver(error="invalid Morph namespace")
+        self.check(error="invalid Morph namespace")
+
+    def test_morph_choice_allows_an_equivalent_prefix(self):
+        def rename(parts):
+            key = "ppt/slides/slide5.xml"
+            self.assertIn(b"p159", parts[key])
+            parts[key] = parts[key].replace(b"p159", b"spin")
+
+        self.t.rewrite(self.t.scene, rename)
+        self.check()
+
+    def test_clipped_focus_despite_rigid_pair(self):
+        def widen(page, group):
+            xf = group.findall(f"{{{P}}}sp")[-1].find(f".//{{{A}}}xfrm")
+            off = xf.find(f"{{{A}}}off")
+            ext = xf.find(f"{{{A}}}ext")
+            off.set("x", str(int(off.get("x")) - 160 * 9525))
+            ext.set("cx", str(int(ext.get("cx")) + 320 * 9525))
+
+        for i in (4, 5):
+            self.t.edit_edge(i, 3, widen)
+        self.check(error="entire focal object")
 
     def test_missing_both_edges_in_middle_of_long_deck(self):
         self.remove((4, 5), 2, 5)

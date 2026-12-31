@@ -22,6 +22,21 @@ except (ImportError, OSError):
 
 
 class TestPictureBounds(unittest.TestCase):
+    def test_nearly_invisible_picture_effects_do_not_count_as_previews(self):
+        a = continuity.A
+        fill = ET.Element("fill")
+        blip = ET.SubElement(fill, a + "blip")
+        ET.SubElement(blip, a + "alphaModFix", amt="20%")
+        pose = (200, 300, 100, 200, 90)
+        self.assertEqual(continuity.picture_pose(fill, pose), pose)
+        ET.SubElement(blip, a + "alphaModFix", amt="20000")
+        with self.assertRaisesRegex(ValueError, "nearly transparent"):
+            continuity.picture_pose(fill, pose)
+        blip.clear()
+        ET.SubElement(blip, a + "alphaRepl", a="1%")
+        with self.assertRaisesRegex(ValueError, "nearly transparent"):
+            continuity.picture_pose(fill, pose)
+
     def test_asymmetric_inset_turns_with_picture(self):
         a = continuity.A
         fill = ET.Element("fill")

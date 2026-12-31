@@ -1,12 +1,13 @@
 """Check the exported text separately from the orbit, with no existing template."""
 
 import unittest
+from copy import deepcopy
 from zipfile import ZipFile
 
 from lxml import etree as ET
 
 import test_turntable
-from test_motion import P, A, shape
+from test_motion import P, A, R, shape
 
 
 class Reading(unittest.TestCase):
@@ -15,7 +16,7 @@ class Reading(unittest.TestCase):
         self.t.setUp()
         self.addCleanup(self.t.doCleanups)
 
-    def prepare(self, mirror=False, legacy=False):
+    def prepare(self, mirror=False, legacy=False, edit=None):
         def add_labels(parts):
             for i in range(1, 11):
                 part = f"ppt/slides/slide{i}.xml"
@@ -49,6 +50,8 @@ class Reading(unittest.TestCase):
                 parts[part] = ET.tostring(root)
 
         self.t.rewrite(self.t.source, add_labels)
+        if edit:
+            self.t.rewrite(self.t.source, edit)
         if not legacy:
             x = "930" if mirror else "350"
             self.t.plan = self.t.command(
@@ -106,6 +109,87 @@ class Reading(unittest.TestCase):
         self.assertLess(high[1] + high[3], 0)
         self.assertGreater(low[1], 720)
 
+    def test_fixed_credits_survive_duplicate_names_and_run_splits(self):
+        def duplicate(parts):
+            for i in range(1, 11):
+                part = f"ppt/slides/slide{i}.xml"
+                root = ET.fromstring(parts[part])
+                credit = (
+                    root.find(f".//{{{P}}}cNvPr[@name='Credit']")
+                    .getparent()
+                    .getparent()
+                )
+                other = deepcopy(credit)
+                other.find(f".//{{{P}}}cNvPr").set("id", "24")
+                other.find(f".//{{{A}}}off").set("x", "0")
+                credit.addnext(other)
+                if i == 4:
+                    run = credit.find(f".//{{{A}}}r")
+                    run.find(f"{{{A}}}t").text = "Collec"
+                    copy = deepcopy(run)
+                    copy.find(f"{{{A}}}t").text = "tion"
+                    run.addnext(copy)
+                parts[part] = ET.tostring(root)
+
+        self.prepare(edit=duplicate)
+        self.assertEqual(self.t.deliver()["text_entries"], 19)
+        with ZipFile(self.t.final) as z:
+            root = ET.fromstring(z.read("ppt/slides/slide4.xml"))
+            self.assertEqual(len(root.findall(f".//{{{P}}}cNvPr[@name='Credit']")), 2)
+
+    def test_layout_credit_blocks_the_same_corridor_as_an_explicit_box(self):
+        def inherit(parts):
+            for i in range(1, 11):
+                part = f"ppt/slides/slide{i}.xml"
+                root = ET.fromstring(parts[part])
+                props = root.find(f".//{{{P}}}cNvPr[@name='Credit']").getparent()
+                ph = ET.SubElement(ET.SubElement(props, f"{{{P}}}nvPr"), f"{{{P}}}ph")
+                ph.set("idx", "7")
+                if i == 1:
+                    layout = ET.Element(f"{{{P}}}sldLayout")
+                    tree = ET.SubElement(
+                        ET.SubElement(layout, f"{{{P}}}cSld"), f"{{{P}}}spTree"
+                    )
+                    tree.append(deepcopy(props.getparent()))
+                    parts["ppt/slideLayouts/shared.xml"] = ET.tostring(layout)
+                box = props.getparent().find(f".//{{{A}}}xfrm")
+                box.getparent().remove(box)
+                parts[part] = ET.tostring(root)
+                parts[f"ppt/slides/_rels/slide{i}.xml.rels"] = (
+                    f'<Relationships><Relationship Id="l" Type="{R}/slideLayout" '
+                    'Target="../slideLayouts/shared.xml"/></Relationships>'
+                ).encode()
+
+        self.prepare(edit=inherit)
+        box = self.t.plan["5"]["poses"]["!!SpinShift text 6.23.10"]["box"]
+        self.assertGreater(box[1], 720)
+        self.assertEqual(self.t.deliver()["text_entries"], 19)
+
+    def test_invisible_text_fails_but_transparent_shadow_is_harmless(self):
+        self.prepare()
+
+        def style(parts, hide):
+            for i in (3, 4, 5):
+                part = f"ppt/slides/slide{i}.xml"
+                root = ET.fromstring(parts[part])
+                node = root.find(f".//{{{P}}}cNvPr[@name='!!SpinShift text 4.21.4']")
+                run = node.getparent().getparent().find(f".//{{{A}}}r")
+                rpr = ET.Element(f"{{{A}}}rPr")
+                run[:] = [rpr, run.find(f"{{{A}}}t")]
+                if hide:
+                    ET.SubElement(rpr, f"{{{A}}}noFill")
+                else:
+                    color = rpr
+                    for tag in ("effectLst", "outerShdw", "srgbClr", "alpha"):
+                        color = ET.SubElement(color, f"{{{A}}}{tag}")
+                    color.set("val", "0")
+                parts[part] = ET.tostring(root)
+
+        self.t.rewrite(self.t.scene, lambda parts: style(parts, True))
+        self.t.deliver(error="fully transparent caption")
+        self.t.rewrite(self.t.scene, lambda parts: style(parts, False))
+        self.assertEqual(self.t.deliver()["text_entries"], 19)
+
     def test_missing_visible_body_even_with_both_copies(self):
         self.prepare()
 
@@ -137,8 +221,15 @@ class Reading(unittest.TestCase):
         self.t.deliver(error="wrong text stop")
         self.t.rewrite(self.t.source, clip)
         self.t.command(
-            "plan", self.t.sequence, "--deck", self.t.source,
-            "--focus", "350", "360", "490", error="inside the slide",
+            "plan",
+            self.t.sequence,
+            "--deck",
+            self.t.source,
+            "--focus",
+            "350",
+            "360",
+            "490",
+            error="inside the slide",
         )
 
     def test_hidden_body_and_both_copies_are_not_ignored(self):

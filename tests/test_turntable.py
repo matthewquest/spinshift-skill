@@ -374,6 +374,39 @@ class TestTurntable(unittest.TestCase):
             for part, value in data.items():
                 z.writestr(part, value)
 
+    def test_fixed_credit_in_the_middle_of_a_turn_prompts_review_only_once(self):
+        self.build()
+
+        def add_template(parts):
+            for i in (1, 2, 3):
+                parts[f"ppt/slides/_rels/slide{i}.xml.rels"] = (
+                    f'<Relationships><Relationship Id="l" Type="{R}/slideLayout" '
+                    'Target="../slideLayouts/l.xml"/></Relationships>'
+                )
+            parts["ppt/slideLayouts/l.xml"] = (
+                f'<p:sldLayout xmlns:p="{P}"><p:cSld><p:spTree/></p:cSld></p:sldLayout>'
+            )
+            parts["ppt/slideLayouts/_rels/l.xml.rels"] = (
+                f'<Relationships><Relationship Id="m" Type="{R}/slideMaster" '
+                'Target="../slideMasters/m.xml"/></Relationships>'
+            )
+            # Clear of both endpoint frames. The incoming subject crosses the first label.
+            labels = ""
+            for i, name, x in ((2, "Credit", 335), (3, "Outside", 900)):
+                labels += shape(i, name, x * 9525).replace('y="0"', f'y="{625 * 9525}"').replace(
+                    "</p:sp>", "<p:txBody><a:p><a:r><a:t>By A</a:t></a:r></a:p></p:txBody></p:sp>"
+                )
+            parts["ppt/slideMasters/m.xml"] = (
+                f'<p:sldMaster xmlns:p="{P}" xmlns:a="{A}"><p:cSld><p:spTree>'
+                + labels + "</p:spTree></p:cSld></p:sldMaster>"
+            )
+
+        self.rewrite(self.scene, add_template)
+        report = self.deliver()
+        self.assertEqual(len(report["review"]), 1)
+        self.assertIn("1 -> 2: check fixed text 'Credit'", report["review"][0])
+        self.assertEqual(self.scene.read_bytes(), self.final.read_bytes())
+
     def edit_edge(self, slide, subject, change):
         def mutate(parts):
             part = f"ppt/slides/slide{slide}.xml"
